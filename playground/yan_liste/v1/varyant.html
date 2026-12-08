@@ -1,0 +1,129 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Playground, yan liste varyasyonları (5 Ara 2026). Aynı Berk karesi, aynı an: 3. madde söyleniyor (1-2 bitti, 4 sırada).
+     Neon ışık ve yazı gölgesi kanalın neon.js'inden (motor/cizim/graf/neon). Sayfa: varyant.html#A | #B | #C | #D -->
+<style>
+@font-face{font-family:'IEB';src:url('fontlar/Inter-ExtraBold.otf');font-weight:800;}
+@font-face{font-family:'IEB';src:url('fontlar/Inter-Bold.otf');font-weight:700;}
+@font-face{font-family:'ARC';src:url('fontlar/archivo-latin-ext-wdth-normal.woff2') format('woff2-variations');font-weight:100 900;font-stretch:62% 125%;
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'ARC';src:url('fontlar/archivo-latin-wdth-normal.woff2') format('woff2-variations');font-weight:100 900;font-stretch:62% 125%;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+html,body{margin:0;background:#000;width:1920px;height:1080px;overflow:hidden}
+canvas{position:absolute;left:0;top:0}
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="neon/ikonlar.js"></script><script src="neon/neon.js"></script>
+<script>
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+KAM={x:960,y:540,s:1};
+const L={ust:'AJANI AJAN YAPAN', baslik:'4A', no:['01','02','03','04'],
+  m:['ANLAR','ADIMLARI PLANLAR','AKSİYONA GEÇER','ANALİZ EDİP DÜZELTİR'], aktif:2};
+const ALTIN=[251,210,79], GRI=[188,188,188];
+const durum=(i)=>i<L.aktif?'bitti':i===L.aktif?'aktif':'sirada';
+
+// ---------------------------------------------------------------- yazı: neon.js'teki yazi() ile aynı katmanlar, aile ve genişlik seçilebilir
+function fontKur(c,o){ c.font=`${o.ag||800} ${o.fs}px ${o.aile||'ARC'}`; c.fontStretch=(o.aile||'ARC')==='ARC'?(o.gen||'expanded'):'normal';
+  c.letterSpacing=o.harf?`${(o.harf*o.fs).toFixed(2)}px`:'0px'; c.textBaseline='alphabetic'; c.textAlign='left'; }
+const SAG=905;   // Berk'in omzu: maddeler bu çizgiyi geçmez
+function sigFs(ms,o,x,ust){ let fs=ust; for(const m of ms){ const w=olc(m,{...o,fs:ust}); if(x+w>SAG) fs=Math.min(fs,ust*(SAG-x)/w); } return Math.floor(fs); }
+function olc(metin,o){ const c=document.createElement('canvas').getContext('2d'); fontKur(c,o); return c.measureText(metin).width; }
+function yaz(metin,x,y,o={}){
+  const fs=o.fs||60, k=fs/83, golge=o.golge??1, op=o.opak??1; if(op<=0.001) return 0;
+  const w=olc(metin,o), pad=Math.ceil(60*k+12), sag=Math.ceil(30+70*k);
+  const bw=Math.ceil(w+2*pad+sag), bh=Math.ceil(fs*1.5+2*pad+sag), lx=pad, ly=Math.ceil(fs*1.1)+pad;
+  const tm=()=>{ const t=document.createElement('canvas'); t.width=bw; t.height=bh; const c=t.getContext('2d'); fontKur(c,{...o,fs}); return [t,c]; };
+  const koy=(t,kip,a)=>{ ctx.save(); ctx.globalCompositeOperation=kip; ctx.globalAlpha=a; ctx.drawImage(t,Math.round(x-lx),Math.round(y-ly)); ctx.restore(); };
+  if(golge>0){ // 135° uzun gölge + yumuşak gölge
+    const [t,c]=tm(); c.filter=`blur(${(14*k).toFixed(2)}px)`; c.fillStyle=`rgba(0,0,0,${0.32*golge})`; c.fillText(metin,lx+12*k,ly+15*k); koy(t,'source-over',op);
+    const [t2,c2]=tm(); const adim=Math.max(1,Math.round(24*k)); c2.fillStyle='#000';
+    for(let i=1;i<=adim;i++){ c2.globalAlpha=0.085*24/adim; c2.fillText(metin,lx+i*0.95,ly+i); }
+    const [t3,c3]=tm(); c3.filter=`blur(${(2.6*k).toFixed(2)}px)`; c3.globalAlpha=0.82*golge; c3.drawImage(t2,0,0); koy(t3,'source-over',op); }
+  const ia=o.isiltiA??1;
+  if(ia>0){ const ic=o.isilti||R.beyaz; const [t,c]=tm(); c.globalCompositeOperation='lighter';
+    c.filter=`blur(${(4.5*k).toFixed(2)}px)`; c.fillStyle=rgba(ic,Math.min(1,0.30*ia)); c.fillText(metin,lx,ly);
+    c.filter=`blur(${(16*k).toFixed(2)}px)`; c.fillStyle=rgba(ic,Math.min(1,0.10*ia)); c.fillText(metin,lx,ly); koy(t,'lighter',op); }
+  { const [t,c]=tm(); const [cu,ca]=o.renk||['#FFFFFF','#D5D5D9']; const cap=0.72*fs;
+    const g=c.createLinearGradient(0,ly-cap,0,ly); g.addColorStop(0,cu); g.addColorStop(0.42,cu); g.addColorStop(1,ca);
+    c.fillStyle=g; c.fillText(metin,lx,ly); koy(t,'source-over',op); }
+  return w;
+}
+const griYazi=['#BFBFC2','#A4A4A9'], altinYazi=['#FFE7A0','#F3C24A'];
+// neon dış çizgili yazı (rakam, başlık): Neon sınıfının katmanlarıyla
+function neonYazi(N,metin,x,y,o,boya,k=1,kal=0.13,cek=2.4){
+  N.ciz((c)=>{ fontKur(c,o); c.beginPath(); c.strokeText(metin,x,y); },boya,k,kal,null,cek);
+}
+// sol taraf: düz kararma (kurala uygun), metnin arkası biraz daha koyu
+function karart(){ const g=ctx.createLinearGradient(0,0,1920,0);
+  g.addColorStop(0,'rgba(5,5,6,0.80)'); g.addColorStop(0.28,'rgba(5,5,6,0.70)'); g.addColorStop(0.46,'rgba(5,5,6,0.36)'); g.addColorStop(0.60,'rgba(5,5,6,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,1920,1080); }
+
+// ---------------------------------------------------------------- A: büyük halka (bugünkü kuralın büyütülmüş, sadeleşmiş hali)
+function A(){
+  const NR=new Neon(ISIK_KUCUK,2.2,0.2).bas();
+  yaz(L.ust,152,318,{fs:22,ag:700,harf:0.22,renk:griYazi,isiltiA:0,golge:0.4});
+  yaz(L.baslik,146,436,{fs:124,aile:'IEB',ag:800});
+  const RX=192, RR=36, X=268, M0=556, AR=106, FS=52;
+  L.m.forEach((m,i)=>{ const y=M0+AR*i, cy=y-FS*0.36, d=durum(i);
+    const kk=d==='aktif'?1.45:d==='bitti'?0.38:0.2;
+    NR.ciz((c)=>{c.beginPath(); c.arc(RX,cy,RR,0,2*Math.PI);}, d==='sirada'?tek(R.gri):konik(RX,cy,SERIN), kk, d==='aktif'?1.15:0.9);
+    const nw=olc(String(i+1),{fs:28,ag:800});
+    yaz(String(i+1),RX-nw/2,cy+10,{fs:28,ag:800,golge:0.3,isiltiA:d==='aktif'?0.8:0,opak:d==='aktif'?1:d==='bitti'?0.6:0.32});
+    if(d!=='sirada') yaz(m,X,y,{fs:FS,aile:'IEB',ag:800,opak:d==='aktif'?1:0.42,isiltiA:d==='aktif'?1.5:0,golge:d==='aktif'?1:0.6});
+  });
+  NR.bitir(ctx);
+}
+// ---------------------------------------------------------------- B: neon rakam (halka yok; rakam ışıktan, madde yanında)
+function B(){
+  const N=new Neon(ISIK_KUCUK,2.4,0.2).bas();
+  const bw=yaz(L.baslik,150,300,{fs:62,ag:900});
+  yaz(L.ust,150+bw+26,286,{fs:19,ag:700,harf:0.22,renk:griYazi,isiltiA:0,golge:0.4});
+  const NF=84, M0=448, AR=122, TX=150+Math.max(...L.no.map(n=>olc(n,{fs:NF,ag:900})))+40, TF=42, LH=TF*1.12;
+  L.m.forEach((m,i)=>{ const y=M0+AR*i, d=durum(i);
+    const o={fs:NF,ag:900}, nw=olc(L.no[i],o);
+    if(d==='aktif'){ const cx=150+nw/2, cy=y-NF*0.36; neonYazi(N,L.no[i],150,y,o,konik(cx,cy,SERIN),1.5,0.15,2.6); }
+    else neonYazi(N,L.no[i],150,y,o,tek(R.gri),d==='bitti'?0.5:0.2,0.1,1.6);
+    if(d!=='sirada'){ const sat=satirlar(m,{fs:TF,ag:800},SAG-TX), y0=y-NF*0.36+TF*0.36-(sat.length-1)*LH/2;   // uzun madde iki satır, rakamın ortasına
+      sat.forEach((s,j)=>yaz(s,TX,y0+j*LH,{fs:TF,ag:800,opak:d==='aktif'?1:0.42,isiltiA:d==='aktif'?1.4:0,golge:d==='aktif'?1:0.6})); }
+  });
+  N.bitir(ctx);
+}
+// ---------------------------------------------------------------- C: tek odak (söylenen madde büyük, bitenler küçük üstte, sıradaki yok)
+function satirlar(metin,o,maxW){ const k=metin.split(' '), out=[]; let s='';
+  for(const w of k){ const d=s?s+' '+w:w; if(s&&olc(d,o)>maxW){ out.push(s); s=w; } else s=d; } if(s) out.push(s); return out; }
+function C(){
+  const N=new Neon(ISIK_KUCUK,2.0,0.2).bas();
+  yaz(L.ust+' '+L.baslik,152,262,{fs:20,ag:700,harf:0.22,renk:griYazi,isiltiA:0,golge:0.4});
+  let y=320;
+  for(let i=0;i<L.aktif;i++){ const nw=yaz(L.no[i],152,y,{fs:22,ag:800,renk:altinYazi,isiltiA:0,golge:0.4,opak:0.75});
+    yaz(L.m[i],152+nw+18,y,{fs:22,ag:700,harf:0.04,isiltiA:0,golge:0.4,opak:0.55}); y+=40; }
+  const i=L.aktif, ny=478;
+  const nw=yaz(L.no[i],150,ny,{fs:34,ag:800,renk:altinYazi,isilti:ALTIN,isiltiA:1.1,golge:0.6});
+  N.ciz((c)=>{c.beginPath(); c.moveTo(150+nw+22,ny-12); c.lineTo(150+nw+130,ny-12);},tek(ALTIN),0.9,0.6,null,2.0);
+  const o={fs:104,ag:900}; const sat=satirlar(L.m[i],o,760);
+  sat.forEach((s,j)=>yaz(s,146,600+j*114,{...o,isiltiA:1.3}));
+  N.bitir(ctx);
+}
+// ---------------------------------------------------------------- D: neon başlık + sıkı yığın (başlık ışıktan, maddeler poster gibi)
+function D(){
+  const N=new Neon(ISIK_KUCUK,2.4,0.2).bas();
+  const to={fs:150,ag:900}, tw=olc(L.baslik,to);
+  neonYazi(N,L.baslik,146,360,to,konik(146+tw/2,306,SERIN),1.25,0.16,2.6);
+  yaz(L.ust,152,412,{fs:20,ag:700,harf:0.22,renk:griYazi,isiltiA:0,golge:0.4});
+  const M0=506, AR=70, FA=sigFs(L.m,{ag:900},196,54), FB=Math.min(46,Math.round(FA*0.86));
+  L.m.forEach((m,i)=>{ const y=M0+AR*i, d=durum(i), fs=d==='aktif'?FA:FB;
+    yaz(L.no[i],152,y-fs*0.5,{fs:17,ag:800,renk:altinYazi,isiltiA:d==='aktif'?1:0,isilti:ALTIN,golge:0.3,opak:d==='aktif'?1:d==='bitti'?0.7:0.35});
+    if(d!=='sirada') yaz(m,196,y,{fs,ag:900,opak:d==='aktif'?1:0.38,isiltiA:d==='aktif'?1.3:0,golge:d==='aktif'?1:0.5});
+  });
+  N.bitir(ctx);
+}
+
+window.hazir=false;
+(async()=>{
+  await Promise.all(['800 40px ARC','900 40px ARC','700 40px ARC','800 40px IEB','700 40px IEB'].map(f=>document.fonts.load(f,'AKSİYONA GEÇER ŞĞÜÖÇ 01234')));
+  const img=new Image(); img.src='plaka_1080.png'; await img.decode();
+  ctx.drawImage(img,0,0,1920,1080); karart();
+  const [harf,hal]=(location.hash||'#A').slice(1).split('-'); if(hal==='son') L.aktif=3;   // -son: son madde söyleniyor (taşma kontrolü)
+  ({A,B,C,D})[harf]();
+  window.hazir=true;
+})();
+</script></body></html>

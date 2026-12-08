@@ -1,0 +1,12 @@
+{
+  "name": "contentos-yerel",
+  "description": "ContentOS eklentisi için yerel marketplace",
+  "owner": { "name": "Founder Consulting" },
+  "plugins": [
+    {
+      "name": "contentos",
+      "source": "./contentos",
+      "description": "ContentOS video kurgu motoru"
+    }
+  ]
+}

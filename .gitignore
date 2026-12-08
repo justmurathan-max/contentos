@@ -1,0 +1,86 @@
+# Video kayıtları ve yedekler
+videolar/
+_yedek/
+_to_delete/
+
+# Video
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[mM][kK][vV]
+*.[mM]4[vV]
+*.[aA][vV][iI]
+*.[wW][eE][bB][mM]
+*.[mM][xX][fF]
+
+# Ses
+*.[wW][aA][vV]
+*.[mM][pP]3
+*.[mM]4[aA]
+*.[aA][aA][cC]
+*.[fF][lL][aA][cC]
+*.[oO][gG][gG]
+*.[aA][iI][fF]
+*.[aA][iI][fF][fF]
+
+# Görsel
+*.[pP][nN][gG]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[gG][iI][fF]
+*.[wW][eE][bB][pP]
+*.[hH][eE][iI][cC]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[bB][mM][pP]
+*.[pP][sS][dD]
+*.[iI][cC][oO]
+*.[sS][vV][gG]
+
+# Arşivler (içlerinde medya var)
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Üretilen ve sistem dosyaları
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+
+# Gizli bilgiler
+.env
+.env.*
+*.pem
+*.key
+*.p12
+credentials*.json
+
+# Tek tek videolara ait veriler (döküm, plan, kuyruk, sahne)
+/motor/akis_gunlugu.txt
+/motor/cizim/kuyruk_*/
+/motor/cizim/Ajan*.command
+/motor/cizim/is.json
+/motor/cizim/hiz*_cikti.txt
+/motor/cizim/hiz*_sonuc.json
+/motor/ham-kesim/SIRA.md
+/motor/ham-kesim/kiyas/*.jsonl
+/motor/ham-kesim/kiyas/kiyas_cikti.txt
+/motor/ham-kesim/kiyas/kiyas_sonuc.json
+/pano/aktar/
+/pano/.sure-onbellek.json
+/pano/pano-veri.js
+/pano/bant/bant-veri.js
+/pano/bant/bant-durum.json
+/pano/bant/bant-varlik.json
+/pano/prototip/kod/girdi/
+/pano/prototip/kod/veri.json
+/pano/prototip/kod/index.html
+/pano/prototip/sahne/ke/c[0-9]*
+/pano/prototip/sahne/ke/s[0-9]*
+/pano/prototip/sahne/ke/metin.js
+/pano/tasarim/KE-*.dc.html
+/pano/tasarim/S04-*.dc.html
+/pano/tasarim/arayuz-5/*.json
+*.srt

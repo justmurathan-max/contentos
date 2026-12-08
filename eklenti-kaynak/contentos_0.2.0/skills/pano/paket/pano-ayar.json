@@ -1,0 +1,11 @@
+{
+ "_aciklama": "Panonun kendi ayarı. ek_klasorler: ContentOS düzeninden önce başlamış videoların kare, harita ve sürüm klasörleri; yollar kök klasöre göre yazılır.",
+ "ben": "Murathan",
+ "kok_adi": "Claude Video Edit",
+ "ek_klasorler": {
+  "ajan": {
+   "kareler": ["Edit Denemeleri/Ajan Tam Kurgu/stil_kareleri_26ekim"],
+   "haritalar": ["Edit Denemeleri/Ajan Tam Kurgu/stil_kareleri_26ekim/Ajan_Videosu_Kurgu_Haritasi.html"]
+  }
+ }
+}

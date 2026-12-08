@@ -1,0 +1,99 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Playground v2 (5 Ara 2026): yan liste B (neon rakam) hareketli. Ajan 4A anı; zamanlar şu anki listeyle aynı (kaynak sn, Renkli V2).
+     Arka plan kareleri bg/b_NNNN.jpg (kamera Python'da). Neon ışık ve yazı gölgesi neon/neon.js'ten. -->
+<style>
+@font-face{font-family:'ARC';src:url('fontlar/archivo-latin-ext-wdth-normal.woff2') format('woff2-variations');font-weight:100 900;font-stretch:62% 125%;
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'ARC';src:url('fontlar/archivo-latin-wdth-normal.woff2') format('woff2-variations');font-weight:100 900;font-stretch:62% 125%;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+html,body{margin:0;background:#000;width:1920px;height:1080px;overflow:hidden}
+canvas{position:absolute;left:0;top:0}
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="neon/ikonlar.js"></script><script src="neon/neon.js"></script>
+<script>
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+KAM={x:960,y:540,s:1};
+const L={ust:'AJANI AJAN YAPAN', baslik:'4A', no:['01','02','03','04'], m:['ANLAR','ADIMLARI PLANLAR','AKSİYONA GEÇER','ANALİZ EDİP DÜZELTİR']};
+// zamanlar: Ajan v19'daki listeyle aynı (kurgu_rev9 yan4a_1): giriş, rakam yerleri, başlık, maddeler, kesme
+const Z={k0:180.55, r:[181.28,181.42,181.56,181.70], baslik:184.06, m:[185.34,186.42,187.92,189.78], son:191.24};
+const SAG=905, griYazi=['#BFBFC2','#A4A4A9'];
+
+function fontKur(c,o){ c.font=`${o.ag||800} ${o.fs}px ARC`; c.fontStretch='expanded';
+  c.letterSpacing=o.harf?`${(o.harf*o.fs).toFixed(2)}px`:'0px'; c.textBaseline='alphabetic'; c.textAlign='left'; }
+const _olc=document.createElement('canvas').getContext('2d');
+function olc(metin,o){ fontKur(_olc,o); return _olc.measureText(metin).width; }
+function satirlar(metin,o,maxW){ const k=metin.split(' '), out=[]; let s='';
+  for(const w of k){ const d=s?s+' '+w:w; if(s&&olc(d,o)>maxW){ out.push(s); s=w; } else s=d; } if(s) out.push(s); return out; }
+// yazı: neon.js yazi() katmanları (uzun gölge, ışıma, gövde); hc hedef bağlam, bz bulanıklık, dy aşağı kayma
+function yaz(hc,metin,x,y,o={}){
+  const fs=o.fs||60, k=fs/83, golge=o.golge??1, op=o.opak??1; if(op<=0.001) return 0;
+  y+=o.dy||0; const bz=o.bz||0;
+  const w=olc(metin,o), pad=Math.ceil(60*k+12+3*bz), sag=Math.ceil(30+70*k);
+  const bw=Math.ceil(w+2*pad+sag), bh=Math.ceil(fs*1.5+2*pad+sag), lx=pad, ly=Math.ceil(fs*1.1)+pad;
+  const tm=()=>{ const t=document.createElement('canvas'); t.width=bw; t.height=bh; const c=t.getContext('2d'); fontKur(c,{...o,fs}); return [t,c]; };
+  const koy=(t,kip,a)=>{ hc.save(); hc.globalCompositeOperation=kip; hc.globalAlpha=a; hc.filter=bz>0.05?`blur(${bz.toFixed(2)}px)`:'none'; hc.drawImage(t,Math.round(x-lx),Math.round(y-ly)); hc.restore(); };
+  if(golge>0){ const [t,c]=tm(); c.filter=`blur(${(14*k).toFixed(2)}px)`; c.fillStyle=`rgba(0,0,0,${0.32*golge})`; c.fillText(metin,lx+12*k,ly+15*k); koy(t,'source-over',op);
+    const [t2,c2]=tm(); const adim=Math.max(1,Math.round(24*k)); c2.fillStyle='#000';
+    for(let i=1;i<=adim;i++){ c2.globalAlpha=0.085*24/adim; c2.fillText(metin,lx+i*0.95,ly+i); }
+    const [t3,c3]=tm(); c3.filter=`blur(${(2.6*k).toFixed(2)}px)`; c3.globalAlpha=0.82*golge; c3.drawImage(t2,0,0); koy(t3,'source-over',op); }
+  const ia=o.isiltiA??1;
+  if(ia>0){ const ic=o.isilti||R.beyaz; const [t,c]=tm(); c.globalCompositeOperation='lighter';
+    c.filter=`blur(${(4.5*k).toFixed(2)}px)`; c.fillStyle=rgba(ic,Math.min(1,0.30*ia)); c.fillText(metin,lx,ly);
+    c.filter=`blur(${(16*k).toFixed(2)}px)`; c.fillStyle=rgba(ic,Math.min(1,0.10*ia)); c.fillText(metin,lx,ly); koy(t,'lighter',op); }
+  { const [t,c]=tm(); const [cu,ca]=o.renk||['#FFFFFF','#D5D5D9']; const cap=0.72*fs;
+    const g=c.createLinearGradient(0,ly-cap,0,ly); g.addColorStop(0,cu); g.addColorStop(0.42,cu); g.addColorStop(1,ca);
+    c.fillStyle=g; c.fillText(metin,lx,ly); koy(t,'source-over',op); }
+  return w;
+}
+// harf harf açılış: yazı soldan sağa yumuşak kenarlı maskeyle açılır
+const OFF=document.createElement('canvas'); OFF.width=1920; OFF.height=1080;
+function acilan(metin,x,y,o,p){
+  if(p<=0.001) return; if(p>=0.999){ yaz(ctx,metin,x,y,o); return; }
+  const oc=OFF.getContext('2d'); oc.setTransform(1,0,0,1,0,0); oc.globalCompositeOperation='source-over'; oc.globalAlpha=1; oc.filter='none'; oc.clearRect(0,0,1920,1080);
+  yaz(oc,metin,x,y,o);
+  const w=olc(metin,o), X=x-20+(w+70)*p;
+  oc.globalCompositeOperation='destination-in';
+  const g=oc.createLinearGradient(X-50,0,X+4,0); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  oc.fillStyle=g; oc.fillRect(0,0,1920,1080); oc.globalCompositeOperation='source-over';
+  ctx.drawImage(OFF,0,0);
+}
+function neonYazi(N,metin,x,y,o,boya,k=1,kal=0.13,cek=2.4){ N.ciz((c)=>{ fontKur(c,o); c.beginPath(); c.strokeText(metin,x,y); },boya,k,kal,null,cek); }
+function karart(a){ if(a<=0.001) return; const g=ctx.createLinearGradient(0,0,1920,0);
+  g.addColorStop(0,`rgba(5,5,6,${0.80*a})`); g.addColorStop(0.28,`rgba(5,5,6,${0.70*a})`); g.addColorStop(0.46,`rgba(5,5,6,${0.36*a})`); g.addColorStop(0.60,'rgba(5,5,6,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,1920,1080); }
+
+const N=new Neon(ISIK_KUCUK,2.4,0.2);
+const NF=84, M0=448, AR=122, TF=42, LH=TF*1.12;
+let TX=0, BW=0;
+function sahne(t){
+  karart(cik(ara(t,Z.k0,0.75)));
+  N.bas();
+  // başlık: 4A bulanıktan nete, yanındaki etiket harf harf
+  const gb=cik(ara(t,Z.baslik-0.05,0.5));
+  if(gb>0.001){ yaz(ctx,L.baslik,150,300,{fs:62,ag:900,opak:gb,bz:(1-gb)*8,dy:(1-gb)*12});
+    acilan(L.ust,150+BW+26,286,{fs:19,ag:700,harf:0.22,renk:griYazi,isiltiA:0,golge:0.4},ara(t,Z.baslik+0.12,0.45)); }
+  L.m.forEach((m,i)=>{
+    const y=M0+AR*i, o={fs:NF,ag:900}, nw=olc(L.no[i],o);
+    const gr=cik(ara(t,Z.r[i]-0.05,0.4)); if(gr<=0.001) return;
+    const mi=Z.m[i], mn=Z.m[i+1]??1e9;
+    const aktif=cik(ara(t,mi-0.05,0.3))*(1-cik(ara(t,mn-0.05,0.35))), bitti=cik(ara(t,mn-0.05,0.35));
+    // sönük gri yer (sırada 0.2, bitti 0.5); söylenirken ışıktan
+    const griK=(0.2+0.3*bitti)*gr*(1-aktif), dy=(1-gr)*10;
+    if(griK>0.001) neonYazi(N,L.no[i],150,y+dy,o,tek(R.gri),griK,0.1,1.6);
+    if(aktif>0.001){ const flas=1+0.6*Math.exp(-Math.max(0,t-mi)/0.35);
+      neonYazi(N,L.no[i],150,y,o,konik(150+nw/2,y-NF*0.36,SERIN),1.5*aktif*flas,0.15,2.6); }
+    if(t>=mi-0.05){ const p=ara(t,mi-0.05,0.4), op=1-0.58*bitti, ia=1.4*(1-bitti), gl=1-0.4*bitti;
+      const sat=satirlar(m,{fs:TF,ag:800},SAG-TX), y0=y-NF*0.36+TF*0.36-(sat.length-1)*LH/2;
+      sat.forEach((s,j)=>acilan(s,TX-(1-cik(p))*14,y0+j*LH,{fs:TF,ag:800,opak:op,isiltiA:ia,golge:gl},Math.min(1,p*sat.length-j))); }
+  });
+  N.bitir(ctx);
+}
+const _img=new Image();
+window.kare=async(n,t)=>{ _img.src=`bg/b_${String(n).padStart(4,'0')}.jpg`; await _img.decode();
+  ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.filter='none';
+  ctx.drawImage(_img,0,0,1920,1080); sahne(t); return true; };
+window.hazir=false;
+(async()=>{ await Promise.all(['900 40px ARC','800 40px ARC','700 40px ARC'].map(f=>document.fonts.load(f,'AKSİYONA GEÇER ŞĞÜÖÇ 01234')));
+  TX=150+Math.max(...L.no.map(n=>olc(n,{fs:NF,ag:900})))+40; BW=olc(L.baslik,{fs:62,ag:900}); window.hazir=true; })();
+</script></body></html>

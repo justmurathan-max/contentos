@@ -1,0 +1,165 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<!-- Panoda canlı alt metin (23 Kasım 2026): Ajan hattındaki graf/alt4.html (v4.1) aynen; üstüne kurgu çizgisine oturtma (KE ilk5/kod/alt_hazirla.py:
+     kelimeler cümle başı − 0,05 ile cümle sonu − 0,7 arasında karakter oranıyla, çıkış cümle sonu + 0,5) ve altta Berk'in o anki planı. -->
+<!-- ALT METİN v4.1 (27 Ekim akşam): harf kalınlığı 850, harf aralığı −0,025 em, kısa satır K=1,05 büyür ve aralığı daralarak sığar, satır arası 0,3 × boylar.
+     ALT METİN v4 (27 Ekim öğlen; kullanıcı: "biraz daha benzeyebilirsin"): editörün yerleşimi — iki satır aynı genişliğe yaslanır,
+     kısa satır büyür (en çok 1,3 kat), satır arası 0,33 × (iki boyun toplamı), alt satır tabanı y 963; renkler referansla kare kare ayarlandı.
+     ALT METİN v3 (27 Ekim; kullanıcı: "editör yazının arkasına siyahlık ekliyor, yazının renk tonu da farklı").
+     Yerleşim 26 Ekim'de onaylanan ortalı iki satır (alt.html ile aynı: Archivo ExtraBold Expanded, büyük harf, boy 66, alttan 110 px).
+     Görünüm "Claude'un %95'i" alt yazısının piksel ölçümünden (Alt Metin Tarifi v2.5–2.7, sahneler9.tsx süzgeci):
+     - harflerin çevresinde koyu yumuşak gölge (siyah, σ 9 px %90 + σ 3 px %55) — yazının arkasındaki "siyahlık"
+     - yüz açık gri (~200), üst kenardan içeri pembe-lila bant, alt kenardan içeri parlak nane bant
+     - dışta üstte pembe hale, altta güçlü nane hale (renk ayrışması); beyaz parlama yok
+     - alt bölge kararması: bloğun 40 px üstünde başlar, son satırın 117 px altında tam (ölçülen eğri);
+       ilk kelimeden 0,2 sn sonra tepe %72, 1,5 sn'de %60'a iner; yazıyla birlikte söner
+     Kelimeler söylendikleri anda 0,25 sn'de saydamlıktan belirir (kayma yok). -->
+<style>
+@font-face{font-family:AX;src:url(font/Archivo-Expanded850.woff2)}   /* 27 Ekim: Archivo değişken yazı tipinden genişlik 125, kalınlık 850 (editörün harf kalınlığı ExtraBold ile Black arası) */
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}
+#zv{position:absolute;left:0;top:0;width:1920px;height:1080px;object-fit:cover}
+svg{position:absolute;left:0;top:0}
+#at{position:absolute;left:0;right:0;bottom:110px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;visibility:hidden}
+.s{font-family:AX;text-transform:uppercase;white-space:nowrap;line-height:1.05;letter-spacing:.01em}
+#on{position:absolute;left:-9999px;top:-300px;font:66px AX}
+</style></head><body><video id="zv" muted playsinline preload="auto"></video><div id="on">ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ,.:Â</div><div id="at"></div>
+<svg id="sv" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<script>
+const NS='http://www.w3.org/2000/svg';
+const kol=x=>x<0?0:x>1?1:x, yum=x=>{const u=kol(x);return u*u*(3-2*u);}, cik=x=>{const u=kol(x);return 1-(1-u)*(1-u);};
+const EGRI=[[0,0],[0.155,0.17],[0.296,0.44],[0.437,0.68],[0.577,0.85],[0.718,0.92],[0.859,0.97],[1,1]];
+const KOYU={tepe:0.78,tut:0.68};   // 27 Ekim: editörde yazının arkası daha koyu (v2.7: 0,72 / 0,6)
+let S,W=[],RECT=null,ILK=0;
+const el=(ad,ozn={},ebeveyn)=>{const e=document.createElementNS(NS,ad); for(const k in ozn) e.setAttribute(k,ozn[k]); if(ebeveyn) ebeveyn.appendChild(e); return e;};
+window.kur=(s)=>{
+  S=s; const at=document.getElementById('at'), sv=document.getElementById('sv'); sv.innerHTML=''; at.innerHTML=''; W=[];
+  const AILE=s.aile||'AX', ARA=s.ara??-0.07, K=s.K??1.05, SX=s.yatay??1.06, KEL=s.kelime??0.31, YK=s.yk??0.96;   // YK: büyüyen kısa satırın ek yatay sıkışması
+  // ARA: harf aralığı (em; editörde sıkı) · K: kısa satırın fazladan büyümesi · SX: harfler yatayda %5 geniş (editörün harfleri Archivo Expanded'den geniş)
+  // KEL: kelime arası mürekkep boşluğu (em; editörde iki satırda da 0,34–0,35, harf aralığı daralsa da kelime arası daralmaz)
+  const c=document.createElement('canvas').getContext('2d'); c.font='100px '+AILE;
+  const sat=s.satirlar.map(t=>t.toLocaleUpperCase('tr'));
+  const CAP=0.69, BOY=s.boy||62, EN=s.en||1480, TABAN=s.taban||964, ORAN=1.3;
+  // her kelimenin 100 px'teki mürekkebi (sol taşma, genişlik, harf sayısı); satır genişliği boy f ve aralık a ile: SX·f·(Σg + a·Σ(n−1) + KEL·(kelime−1))
+  const KL=sat.map(t=>t.split(' ').map(w=>{ const m=c.measureText(w); return {w, sol:m.actualBoundingBoxLeft/100, g:(m.actualBoundingBoxLeft+m.actualBoundingBoxRight)/100, n:[...w].length}; }));
+  const TP=KL.map(ks=>({g:ks.reduce((t,k)=>t+k.g,0), h:ks.reduce((t,k)=>t+k.n-1,0), b:(ks.length-1)*KEL}));
+  const birim=TP.map(t=>SX*(t.g+ARA*t.h+t.b));   // 1 px boyda ekrandaki genişlik
+  const gmax=Math.max(...birim); let BW=gmax*BOY; if(BW>EN) BW=EN;
+  const fs0=BW/gmax, fsz=[], ara=[], yk=sat.map(()=>1);
+  // editör (Claude %95 ölçümü): kısa satır eşit genişliğin gerektirdiğinden K kat büyük yazılır, harf aralığı daraltılarak aynı genişliğe sığdırılır
+  birim.forEach((u,i)=>{ let f=BW/u, a=ARA;
+    if(f>fs0*1.001){
+      // büyüme azsa (satırlar neredeyse eşit) K ve YK etkisi orantılı azalır; tam etki %15 büyümede
+      const w=Math.min(1,(f/fs0-1)/0.15), Ke=1+(K-1)*w, YKe=1-(1-YK)*w, TPi=TP[i];
+      if(f*Ke<=fs0*ORAN && TPi.h>0){ f*=Ke; yk[i]=YKe; a=(BW/(SX*YKe)/f-TPi.g-TPi.b)/TPi.h;
+        if(a<-0.12){ a=-0.12; f=BW/(SX*YKe*(TPi.g+a*TPi.h+TPi.b)); } }   // harfler üst üste binmesin
+      else f=Math.min(f,fs0*ORAN); }
+    fsz.push(f); ara.push(a); });
+  if(s.boylar) s.boylar.forEach((b,i)=>fsz[i]=b);
+  if(s.aralar) s.aralar.forEach((v,i)=>ara[i]=v);
+  const yat=fsz.map((f,i)=>SX*yk[i]); if(s.yataylar) s.yataylar.forEach((v,i)=>yat[i]=v);
+  if(s.kalibrasyon) console.log('boylar',fsz.map(f=>f.toFixed(2)).join(' '),'aralar',ara.map(a=>a.toFixed(4)).join(' '),'BW',BW.toFixed(1));
+  const n=sat.length, taban=new Array(n);
+  taban[n-1]=TABAN;
+  for(let i=n-2;i>=0;i--) taban[i]=taban[i+1]-CAP*fsz[i+1]-0.3*(fsz[i]+fsz[i+1]);   // satır arası: üst satırın tabanı ile alttakinin tepesi 0,3 × (iki boy)
+  const fs=fsz[0], cap=CAP*fsz[0];
+  const ust=taban[0]-cap, alt=taban[n-1];
+  // kararma bandı
+  const defs=el('defs',{},sv);
+  const y0=Math.max(702,ust-110), y1=Math.min(1080,alt+40);   // katman y 700'den başlıyor   // 27 Ekim: band yazının 110 px üstünde başlar, son satırın 40 px altında tam
+  const lg=el('linearGradient',{id:'kar',gradientUnits:'userSpaceOnUse',x1:0,y1:y0,x2:0,y2:y1},defs);
+  EGRI.forEach(([u,v])=>el('stop',{offset:u,'stop-color':'#000','stop-opacity':v},lg));
+  RECT=el('rect',{x:0,y:y0,width:1920,height:1080-y0,fill:'url(#kar)',opacity:0},sv);
+  // harf süzgeci (sahneler9.tsx AltMetin, v2.6 yüz 0,785)
+  const fx0=200, fy0=ust-140, fy1=Math.min(1080,alt+160);
+  const f=el('filter',{id:'harf',filterUnits:'userSpaceOnUse',x:0,y:fy0,width:1920,height:fy1-fy0,'color-interpolation-filters':'sRGB'},defs);
+  const pr=(ad,o)=>el(ad,o,f);
+  // süzgeç değerleri (referansla ölçülerek ayarlandı); spec.suzgec ile denenebilir
+  const P=Object.assign({"g0":0.25,"g1":0.7,"g2":0.35,"pdx":-1.6,"pdy":-3.0,"ps":3.2,"pR":1,"pG":0.3,"pB":0.57,"pA":0.38,"ndx":1.5,"ndy":2.5,"ns":4.4,"nR":0.26,"nG":1,"nB":0.64,"nA":0.3,"udy":4,"uA":1.06,"ady":-4,"aA":0.51,"sdx":4,"sA":0.75,"sR":0.73,"sG":0.57,"sB":0.69,"rA":1.05,"rR":0.72,"rG":0.86,"rB":0.77,"yb":0.25,"kr":1,"kA":0}, s.suzgec||{});   // 27 Ekim akşam: Claude %95 karesine koordinat inişiyle ayarlandı
+  pr('feGaussianBlur',{in:'SourceAlpha',stdDeviation:22,result:'g0'});
+  pr('feColorMatrix',{in:'g0',type:'matrix',values:`0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${P.g0} 0`,result:'golge0'});
+  pr('feGaussianBlur',{in:'SourceAlpha',stdDeviation:9,result:'g1'});
+  pr('feColorMatrix',{in:'g1',type:'matrix',values:`0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${P.g1} 0`,result:'golge'});
+  pr('feGaussianBlur',{in:'SourceAlpha',stdDeviation:3,result:'g2'});
+  pr('feColorMatrix',{in:'g2',type:'matrix',values:`0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${P.g2} 0`,result:'golge2'});
+  pr('feOffset',{in:'SourceAlpha',dx:P.pdx,dy:P.pdy,result:'ho1'});
+  pr('feGaussianBlur',{in:'ho1',stdDeviation:P.ps,result:'hb1'});
+  pr('feColorMatrix',{in:'hb1',type:'matrix',values:`0 0 0 0 ${P.pR}  0 0 0 0 ${P.pG}  0 0 0 0 ${P.pB}  0 0 0 ${P.pA} 0`,result:'haleP'});
+  pr('feOffset',{in:'SourceAlpha',dx:P.ndx,dy:P.ndy,result:'ho2'});
+  pr('feGaussianBlur',{in:'ho2',stdDeviation:P.ns,result:'hb2'});
+  pr('feColorMatrix',{in:'hb2',type:'matrix',values:`0 0 0 0 ${P.nR}  0 0 0 0 ${P.nG}  0 0 0 0 ${P.nB}  0 0 0 ${P.nA} 0`,result:'haleN'});
+  pr('feComposite',{in:'SourceGraphic',in2:'SourceAlpha',operator:'in',result:'dolgu'});
+  pr('feOffset',{in:'SourceAlpha',dx:0.8,dy:P.udy,result:'k1'});
+  pr('feComposite',{in:'SourceAlpha',in2:'k1',operator:'out',result:'ub'});
+  pr('feGaussianBlur',{in:'ub',stdDeviation:1.4,result:'ub2'});
+  pr('feComposite',{in:'ub2',in2:'SourceAlpha',operator:'in',result:'ub3'});
+  pr('feColorMatrix',{in:'ub3',type:'matrix',values:`0 0 0 0 0.74  0 0 0 0 0.64  0 0 0 0 0.71  0 0 0 ${P.uA} 0`,result:'ustRenk'});
+  pr('feOffset',{in:'SourceAlpha',dx:-0.8,dy:P.ady,result:'k2'});
+  pr('feComposite',{in:'SourceAlpha',in2:'k2',operator:'out',result:'ab'});
+  pr('feGaussianBlur',{in:'ab',stdDeviation:1.9,result:'ab2'});
+  pr('feComposite',{in:'ab2',in2:'SourceAlpha',operator:'in',result:'ab3'});
+  pr('feColorMatrix',{in:'ab3',type:'matrix',values:`0 0 0 0 0.78  0 0 0 0 0.9  0 0 0 0 0.85  0 0 0 ${P.aA} 0`,result:'altRenk'});
+  // 27 Ekim akşam: editörde harfin sol iç kenarı pembe, sağ iç kenarı nane (yalnız üst/alt değil); yüz hafif yumuşak
+  pr('feOffset',{in:'SourceAlpha',dx:P.sdx,dy:0,result:'k3'});
+  pr('feComposite',{in:'SourceAlpha',in2:'k3',operator:'out',result:'sb'});
+  pr('feGaussianBlur',{in:'sb',stdDeviation:1.4,result:'sb2'});
+  pr('feComposite',{in:'sb2',in2:'SourceAlpha',operator:'in',result:'sb3'});
+  pr('feColorMatrix',{in:'sb3',type:'matrix',values:`0 0 0 0 ${P.sR}  0 0 0 0 ${P.sG}  0 0 0 0 ${P.sB}  0 0 0 ${P.sA} 0`,result:'solRenk'});
+  pr('feOffset',{in:'SourceAlpha',dx:-P.sdx,dy:0,result:'k4'});
+  pr('feComposite',{in:'SourceAlpha',in2:'k4',operator:'out',result:'rb'});
+  pr('feGaussianBlur',{in:'rb',stdDeviation:1.4,result:'rb2'});
+  pr('feComposite',{in:'rb2',in2:'SourceAlpha',operator:'in',result:'rb3'});
+  pr('feColorMatrix',{in:'rb3',type:'matrix',values:`0 0 0 0 ${P.rR}  0 0 0 0 ${P.rG}  0 0 0 0 ${P.rB}  0 0 0 ${P.rA} 0`,result:'sagRenk'});
+  const my=pr('feMerge',{result:'yuzK'}); ['dolgu','solRenk','sagRenk','ustRenk','altRenk'].forEach(n=>el('feMergeNode',{in:n},my));
+  pr('feGaussianBlur',{in:'yuzK',stdDeviation:P.yb,result:'yuzY'});
+  pr('feMorphology',{in:'SourceAlpha',operator:'dilate',radius:P.kr,result:'dil'});
+  pr('feColorMatrix',{in:'dil',type:'matrix',values:`0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${P.kA} 0`,result:'kenarK'});   // harfi saran ince koyu çizgi
+  const mg=pr('feMerge',{}); ['golge0','golge','golge2','haleP','haleN','kenarK','yuzY'].forEach(n=>el('feMergeNode',{in:n},mg));
+  const g=el('g',{filter:'url(#harf)'},sv);
+  sat.forEach((t,l)=>{
+    const gr=el('linearGradient',{id:'yuz'+l,gradientUnits:'userSpaceOnUse',x1:0,y1:taban[l]-CAP*fsz[l],x2:0,y2:taban[l]},defs);
+    (s.yuz||[[0,"rgb(180,168,182)"],[0.0625,"rgb(179,174,183)"],[0.1875,"rgb(178,182,184)"],[0.3125,"rgb(184,187,187)"],[0.4375,"rgb(188,190,191)"],[0.5625,"rgb(190,194,193)"],[0.6875,"rgb(187,196,194)"],[0.8125,"rgb(187,198,194)"],[0.9375,"rgb(189,221,212)"],[1,"rgb(190,231,219)"]]).forEach(([o,c])=>el('stop',{offset:o,'stop-color':c},gr));
+    const f=fsz[l], a=ara[l], kal=(s.kalinlik??0)*f, ks=KL[l], tp=TP[l];
+    const tx=el('text',{y:taban[l],'font-family':AILE,'font-size':f.toFixed(3),'letter-spacing':(a*f).toFixed(3),fill:'url(#yuz'+l+')',...(kal>0?{stroke:'url(#yuz'+l+')','stroke-width':kal.toFixed(2),'stroke-linejoin':'round','paint-order':'stroke'}:{}),transform:`translate(960 0) scale(${yat[l].toFixed(4)} 1) translate(-960 0)`},g);
+    // kelimeler mürekkep genişliğine göre ortalanır; kelime arası KEL em
+    let x=960-f*(tp.g+a*tp.h+tp.b)/2;
+    ks.forEach((k,j)=>{ const sp=el('tspan',{x:(x+k.sol*f).toFixed(2),'fill-opacity':0,'stroke-opacity':0},tx); sp.textContent=k.w; W.push({el:sp,t:s.zaman[l][j]});
+      x+=f*(k.g+a*(k.n-1)+KEL); });
+  });
+  ILK=Math.min(...W.map(w=>w.t));
+  at.innerHTML='';
+};
+window.ciz=(t)=>{
+  if(S.kalibrasyon){ for(const w of W){ w.el.setAttribute('fill-opacity',1); w.el.setAttribute('stroke-opacity',1); } RECT.setAttribute('opacity',S.bant||0); return; }
+  const son=1-cik((t-S.cikis)/0.2);
+  // katman başlamadan söylenmiş kelime (zaman < 0) katmanın ilk karesinden itibaren belirir; ani belirme olmaz
+  for(const w of W){ const p=(cik((t-Math.max(w.t,0)+0.03)/0.25)*son).toFixed(4); w.el.setAttribute('fill-opacity',p); w.el.setAttribute('stroke-opacity',p); }   // kontur da kelimeyle belirir
+  // kararma: ilk kelimeden 0,25 sn önce başlar (katmandan önce olamaz), en az 0,22 sn'de tepeye çıkar, 1,5 sn'de kalıcı düzey; yazıyla söner
+  const bas=Math.max(ILK-0.25,0), tepe=Math.max(ILK+0.2,bas+0.22), tut=tepe+1.5;
+  let a=0; if(t>=bas) a = t<tepe ? KOYU.tepe*yum((t-bas)/(tepe-bas)) : KOYU.tepe+(KOYU.tut-KOYU.tepe)*yum((t-tepe)/(tut-tepe));
+  RECT.setAttribute('opacity',(a*son).toFixed(4));
+};
+
+// ---------- pano: kurgu çizgisine oturtma ve zemin ----------
+const kur4 = window.kur, ciz4 = window.ciz, ZV = document.getElementById('zv');
+window.kur = (sp) => {
+  const o = sp.olay || {}, bas0 = o.bas != null ? o.bas : 0.06, son = o.son != null ? o.son : 3.3;
+  const sat = (sp.satirlar || []).map(x => String(x).split(/\s+/).filter(Boolean).join(' ')).filter(Boolean);
+  const bas = bas0 - 0.05, bit = son - 0.7, kel = [];
+  sat.forEach((t, l) => t.split(' ').forEach(w => kel.push([l, w])));
+  const top = kel.reduce((a, [, w]) => a + w.length + 1, 0); let c = 0;
+  const zaman = sat.map(() => []);
+  kel.forEach(([l, w]) => { zaman[l].push(+(bas + (bit - bas) * c / Math.max(1, top - w.length - 1)).toFixed(3)); c += w.length + 1; });
+  kur4(Object.assign({}, sp, { satirlar: sat, zaman, cikis: +(son + 0.5).toFixed(3) }));
+  if (sp.zemin && !ZV.src.endsWith(sp.zemin)) { ZV.src = sp.zemin; ZV.load(); }
+};
+let sonT = null, sonZ = 0;
+window.ciz = (t) => {
+  ciz4(t);
+  if (!ZV.src) return;
+  const z = performance.now(), akis = sonT != null && t > sonT && t - sonT < 0.25 && z - sonZ < 250;
+  sonT = t; sonZ = z;
+  if (akis) { if (ZV.paused) ZV.play().catch(() => {}); if (Math.abs(ZV.currentTime - t) > 0.3) ZV.currentTime = t; }
+  else { if (!ZV.paused) ZV.pause(); if (ZV.readyState > 0 && Math.abs(ZV.currentTime - t) > 0.04) ZV.currentTime = t; }
+};
+setInterval(() => { if (!ZV.paused && performance.now() - sonZ > 250) ZV.pause(); }, 200);
+window.fontHazir = () => document.fonts.load('66px AX');
+</script></body></html>

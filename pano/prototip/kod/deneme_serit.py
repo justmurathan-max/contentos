@@ -1,0 +1,37 @@
+import asyncio, json
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
+        pg = await b.new_page(viewport={'width': 1483, 'height': 770})
+        hata = []
+        pg.on('pageerror', lambda e: hata.append(str(e)))
+        pg.on('response', lambda r: hata.append('404 ' + r.url) if r.status == 404 else None)
+        pg.on('console', lambda m: hata.append('konsol: ' + m.text + ' @ ' + str(m.location.get('url'))) if m.type == 'error' else None)
+        await pg.goto('http://localhost:8765/index.html#inceleme'); await pg.wait_for_timeout(900)
+        await pg.evaluate("window.__pano.git('kendini-egit','onizleme')"); await pg.wait_for_timeout(1500)
+        n = await pg.evaluate("[...document.querySelectorAll('#srtTrk .sat')].map(s=>s.children.length)")
+        print('KE şerit satırları', n, 'gizli?', await pg.evaluate("document.querySelector('#serit').classList.contains('gizli')"))
+        bl = await pg.query_selector('#srtTrk [data-srt="tam"][data-i="3"]'); await bl.click(); await pg.wait_for_timeout(700)
+        print('KE tık sonrası t', await pg.evaluate("window.__pano.oyn().t.toFixed(2)"), await pg.inner_text('#srtBilgi'))
+        await pg.screenshot(path='/tmp/ekran/s_ke.png')
+        await pg.evaluate("window.__pano.git('ajan','video')"); await pg.wait_for_timeout(2500)
+        print('Ajan süre', await pg.evaluate("window.__pano.oyn().d"), await pg.inner_text('#tc'))
+        await pg.evaluate("document.querySelector('#srtTrk [data-srt=\"tam\"][data-i=\"66\"]').click()"); await pg.wait_for_timeout(2500)
+        print('Ajan tık sonrası', await pg.evaluate("window.__pano.oyn()"), await pg.inner_text('#srtBilgi'))
+        await pg.click('#oynat'); await pg.wait_for_timeout(2500)
+        print('oynarken', await pg.evaluate("window.__pano.oyn()"))
+        await pg.click('#dinle [data-dinle="muziksiz"]'); await pg.wait_for_timeout(1500)
+        print('müziksiz', await pg.evaluate("window.__pano.oyn()"))
+        await pg.click('#oynat'); await pg.wait_for_timeout(300)
+        # parça sınırı: 179 sn'ye git, 3 sn oynat
+        tb = await (await pg.query_selector('#tar')).bounding_box(); await pg.mouse.click(tb['x'] + tb['width'] * 178.3 / 1734.24, tb['y'] + tb['height'] / 2); await pg.wait_for_timeout(1500)
+        print('arama sonrası', await pg.evaluate("window.__pano.oyn()"))
+        await pg.click('#oynat'); await pg.wait_for_timeout(3500)
+        print('parça geçişi', await pg.evaluate("window.__pano.oyn()"))
+        await pg.click('#oynat'); await pg.wait_for_timeout(300)
+        await pg.click('#srtPen'); await pg.wait_for_timeout(500)
+        await pg.screenshot(path='/tmp/ekran/s_ajan.png')
+        print('hatalar', hata[:10])
+        await b.close()
+asyncio.run(main())

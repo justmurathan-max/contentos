@@ -1,0 +1,36 @@
+const { JSDOM } = require('jsdom'); const fs = require('fs');
+const html = fs.readFileSync('/home/claude/contentos/prototip/index.html', 'utf8');
+const errors = [];
+const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://ornek.test/',
+  beforeParse(w) { w.HTMLMediaElement.prototype.load = function () {}; w.HTMLMediaElement.prototype.play = function () { Object.defineProperty(this, 'paused', { value: false, configurable: true }); return Promise.resolve(); }; w.HTMLMediaElement.prototype.pause = function () { Object.defineProperty(this, 'paused', { value: true, configurable: true }); this.dispatchEvent(new w.Event('pause')); };
+    w.HTMLCanvasElement.prototype.getContext = function () { return new Proxy({}, { get: () => () => {}, set: () => true }); }; w.Element.prototype.scrollIntoView = function () {}; w.ResizeObserver = class { observe() {} };
+    w.addEventListener('error', e => errors.push(String(e.error && e.error.stack || e.message))); } });
+const w = dom.window, d = w.document, q = s => d.querySelector(s), qa = s => Array.from(d.querySelectorAll(s));
+const bekle = ms => new Promise(r => setTimeout(r, ms)); const P = () => w.__pano, gor = s => !q(s).classList.contains('gizli');
+(async () => {
+  await bekle(300); const o = {};
+  o.liste = qa('#liste .vid').map(b => b.querySelector('b').textContent + ' / ' + b.querySelector('b + span').textContent).join(' | ');
+  o.ilk = JSON.stringify(P().durum()) + ' genis:' + q('#ek-inceleme').classList.contains('genis') + ' akisGizli:' + !gor('#akis') + ' kirintiGizli:' + !gor('#kirinti');
+  o.keLong = q('#gPipe .bolum h3').textContent + ' | et:' + q('#gPipe .lkart .et2').textContent + ' | ray:' + qa('#gPipe .ray li').map(li => li.className[0]).join('') + ' | eylem:' + qa('#gPipe .eylem').map(e => e.textContent).join(' ; ');
+  o.keShorts = qa('#gPipe .bolum')[1].textContent;
+  q('#gPipe .lkart').click(); await bekle(10);
+  o.longAc = JSON.stringify(P().durum()) + ' kirinti:' + q('#kirinti').textContent + ' genis:' + q('#ek-inceleme').classList.contains('genis');
+  q('#kirinti [data-genel]').click(); await bekle(10);
+  o.geri = P().durum().tip;
+  q('#gPipe .eylem[data-gor="kesim"]').click(); await bekle(10);
+  o.eylem = P().durum().gor + ' ' + P().durum().tip;
+  q('.vid[data-id="ajan"]').click(); await bekle(10);
+  o.ajan = q('#gPipe .bolum h3').textContent + ' | ' + qa('#gPipe .bolum')[1].querySelector('h3').textContent + ' | kart:' + qa('#gPipe .skart').length + ' | ' + qa('#gPipe .skart .dur').map(x => x.textContent).join(',');
+  o.ajanEylem = qa('#gPipe .eylem').map(e => e.textContent).join(' ; ');
+  q('#gPipe .skart[data-short="short-02"]').click(); await bekle(10);
+  o.short = JSON.stringify(P().durum()) + ' kirinti:' + q('#kirinti').textContent + ' liste:' + q('.vid[aria-current="true"] b').textContent;
+  q('#akisL [data-gor="kesit"]').click(); await bekle(10);
+  o.kesit = P().durum().tip + ' src:' + q('#v').getAttribute('src') + ' ek:' + q('#ek').textContent;
+  q('#kirinti [data-genel]').click(); await bekle(10);
+  const k = q('#gPipe .skart[data-short="short-03"]');
+  const ev = new w.Event('pointerover', { bubbles: true }); Object.defineProperty(ev, 'pointerType', { value: 'mouse' }); k.querySelector('.skv').dispatchEvent(ev);
+  o.hover = String(!k.querySelector('video').paused);
+  q('#yeniBtn').click(); await bekle(10); q('#fAd').value = 'Deneme'; q('#hamForm').dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true })); await bekle(20);
+  o.yeni = JSON.stringify(P().durum()) + ' ' + q('#gPipe .lkart').textContent + ' | ' + q('#gPipe .bekbilgi').textContent + ' | ' + qa('#gPipe .bolum')[1].textContent;
+  o.hatalar = errors; console.log(JSON.stringify(o, null, 1)); w.close();
+})();

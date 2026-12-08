@@ -1,0 +1,157 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Playground (5 Ara 2026): Kendini Eğit, "Google gibi kullanmak" sahnesi (V2 444,85–461,80), renkli ve kalın dilin sade halleri.
+     #A tek renk + gümüş ikon, #B iki renk (sen pembe, yapay zekâ mor) + gümüş ikon, #C beyaz neon + renkli ikon, #D tek renk + renkli ikon.
+     İkonlar kütüphaneden (gümüş: firin.py, Noto 3D; renkli: Fluent 3D). Zamanlar V2'nin kelime dökümünden. -->
+<style>
+@font-face{font-family:'ARC';src:url('fontlar/archivo-latin-ext-wdth-normal.woff2') format('woff2-variations');font-weight:100 900;font-stretch:62% 125%;
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'ARC';src:url('fontlar/archivo-latin-wdth-normal.woff2') format('woff2-variations');font-weight:100 900;font-stretch:62% 125%;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+html,body{margin:0;background:#000;width:1920px;height:1080px;overflow:hidden}
+canvas{position:absolute;left:0;top:0}
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="neon/ikonlar.js"></script><script src="neon/neon.js"></script>
+<script>
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const T=16.95;
+// olaylar (sahne başından sn = V2 sn − 444,85): Çoğu insan, yapay zekayı, Soruyor, cevap, kapatıyor, Asıl, tam tersi, Yapay zeka, pazarlamayı, finansı, Ama seni, Hedefini, Nerede takıldığını
+const O={sen:0.23, yz:1.15, soru:3.41, cevap:4.15, kapat:4.99, asil:5.69, tersi:7.09, baslik:7.55, yz2:8.27, paz:9.03, fin:10.57, ama:11.55, seni:12.07, hedef:13.51, takil:15.07};
+const MOR=[138,107,255], PEMBE=[255,79,200], BEYAZ=[236,240,255];
+const KONF={
+  A:{sen:MOR,yz:MOR,soru1:MOR,soru2:MOR,cevap:MOR,ikon:'gumus',sacak:['rgba(170,140,255,0.55)','rgba(235,235,255,0.30)']},
+  B:{sen:PEMBE,yz:MOR,soru1:PEMBE,soru2:MOR,cevap:MOR,ikon:'gumus',sacak:['rgba(255,70,190,0.58)','rgba(140,110,255,0.50)']},
+  C:{sen:BEYAZ,yz:BEYAZ,soru1:BEYAZ,soru2:BEYAZ,cevap:BEYAZ,ikon:'renkli',sacak:null},
+  D:{sen:MOR,yz:MOR,soru1:MOR,soru2:MOR,cevap:MOR,ikon:'renkli',sacak:['rgba(170,140,255,0.55)','rgba(235,235,255,0.30)']}};
+const V=KONF[(location.hash||'#A').slice(1)]||KONF.A;
+// yerleşim (dünya)
+const SEN={x:540,y:560,b:236,ik:'sen'}, YZ={x:1380,y:560,b:236,ik:'yz'};
+const UST={p0:[658,540],c:[960,230],p2:[1262,540]}, ALT={p0:[1262,585],c:[960,885],p2:[658,585]};
+const SORU={x:960,y:385,b:138,ik:'soru'}, CEVAP={x:960,y:735,b:138,ik:'cevap'};
+const PAZ={x:1720,y:290,b:160,ik:'pazarlama'}, FIN={x:1720,y:830,b:160,ik:'finans'};
+const HED={x:200,y:290,b:160,ik:'hedef'}, TAK={x:200,y:830,b:160,ik:'takildin'};
+const KY=kamYol([{t:0,x:960,y:540,s:1.0},{t:7.9,x:960,y:540,s:1.04},{t:9.0,x:1180,y:540,s:1.10},{t:11.5,x:1190,y:540,s:1.11},{t:12.6,x:740,y:540,s:1.12},{t:T,x:740,y:540,s:1.15}]);
+const qb=(Q,u)=>{ const a=(1-u)*(1-u), b=2*(1-u)*u, c=u*u; return [a*Q.p0[0]+b*Q.c[0]+c*Q.p2[0], a*Q.p0[1]+b*Q.c[1]+c*Q.p2[1]]; };
+
+// ---------------------------------------------------------------- yazı (önceden çizilmiş etiketler)
+function fontKur(c,fs,ag=900){ c.font=`${ag} ${fs}px ARC`; c.fontStretch='expanded'; c.letterSpacing='0px'; c.textBaseline='alphabetic'; c.textAlign='left'; }
+const _o=document.createElement('canvas').getContext('2d');
+function olc(m,fs,ag=900){ fontKur(_o,fs,ag); return _o.measureText(m).width; }
+const ETK=new Map();
+function etiketSprite(m,fsw,gri){ const key=m+'|'+fsw+'|'+gri; if(ETK.has(key)) return ETK.get(key);
+  const S=1.4, fs=fsw*S, k=fs/83, w=olc(m,fs), pad=Math.ceil(30*k+24), sag=Math.ceil(40*k+30);
+  const W2=Math.ceil(w+2*pad+sag), H2=Math.ceil(fs*1.6+2*pad+sag), x=pad, y=Math.ceil(fs*1.15)+pad;
+  const mk=()=>{ const c=document.createElement('canvas'); c.width=W2; c.height=H2; const q=c.getContext('2d'); fontKur(q,fs); return [c,q]; };
+  const [b,oc]=mk();
+  oc.save(); oc.fillStyle='#000'; const adim=Math.round(26*k); for(let i=1;i<=adim;i++){ oc.globalAlpha=0.07; oc.fillText(m,x+i*0.95,y+i); } oc.restore();
+  oc.save(); oc.filter=`blur(${(12*k).toFixed(1)}px)`; oc.fillStyle='rgba(0,0,0,0.45)'; oc.fillText(m,x+10*k,y+13*k); oc.restore();
+  if(V.sacak&&!gri){ oc.save(); oc.globalCompositeOperation='lighter'; const s2=2.6*k; oc.fillStyle=V.sacak[0]; oc.fillText(m,x-s2,y); oc.fillStyle=V.sacak[1]; oc.fillText(m,x+s2,y); oc.restore(); }
+  const cap=0.72*fs, gr=oc.createLinearGradient(0,y-cap,0,y);
+  if(gri){ gr.addColorStop(0,'#8E8E96'); gr.addColorStop(1,'#6E6E76'); } else { gr.addColorStop(0,'#FFFFFF'); gr.addColorStop(0.5,'#FFFFFF'); gr.addColorStop(1,'#DADCE2'); }
+  oc.fillStyle=gr; oc.fillText(m,x,y);
+  const [gl,gx]=mk(); if(!gri){ gx.filter=`blur(${(5*k).toFixed(1)}px)`; gx.fillStyle='rgba(255,255,255,0.30)'; gx.fillText(m,x,y);
+    gx.filter=`blur(${(18*k).toFixed(1)}px)`; gx.fillStyle='rgba(255,255,255,0.12)'; gx.fillText(m,x,y); }
+  const r={b,gl,x,y,S,w}; ETK.set(key,r); return r; }
+// harf harf açılan etiket (açılırken maske, açılınca önceden çizilmiş)
+const OFF=document.createElement('canvas'); OFF.width=1920; OFF.height=1080;
+function etiket(m,xw,yw,fsw,g,p=1,o={}){
+  if(g<=0.001||p<=0.001) return; const sp=etiketSprite(m,fsw,!!o.gri), sc=KAM.s/sp.S, w=sp.w*sc; let [x,y]=P(xw,yw); x-=w/2;
+  const ciz=(c)=>{ c.save(); c.globalAlpha=1; if(!o.gri) c.drawImage(sp.gl,x-sp.x*sc,y-sp.y*sc,sp.gl.width*sc,sp.gl.height*sc); c.drawImage(sp.b,x-sp.x*sc,y-sp.y*sc,sp.b.width*sc,sp.b.height*sc); c.restore(); };
+  if(p>=0.999){ ctx.save(); ctx.globalAlpha=g; ciz(ctx); ctx.restore(); return; }
+  const oc=OFF.getContext('2d'); oc.setTransform(1,0,0,1,0,0); oc.globalCompositeOperation='source-over'; oc.globalAlpha=1; oc.clearRect(0,0,1920,1080); ciz(oc);
+  const X=x-20+(w+70)*p; oc.globalCompositeOperation='destination-in'; const mg=oc.createLinearGradient(X-50,0,X+4,0); mg.addColorStop(0,'rgba(0,0,0,1)'); mg.addColorStop(1,'rgba(0,0,0,0)');
+  oc.fillStyle=mg; oc.fillRect(0,0,1920,1080); oc.globalCompositeOperation='source-over'; ctx.save(); ctx.globalAlpha=g; ctx.drawImage(OFF,0,0); ctx.restore(); }
+
+// ---------------------------------------------------------------- ikon, karo
+const IK={}; for(const n of ['sen','yz','soru','cevap','pazarlama','finans','hedef','takildin']){ IK[n]=new Image(); IK[n].src=`ikon/${V.ikon}/${n}.png`; }
+const GOL=new Map();
+function golgeSprite(img){ if(GOL.has(img)) return GOL.get(img);
+  const B=256, o=12, c=document.createElement('canvas'); c.width=B+o+70; c.height=B+o+70; const x=c.getContext('2d');
+  const si=document.createElement('canvas'); si.width=B; si.height=B; const sx=si.getContext('2d');
+  sx.drawImage(img,0,0,B,B); sx.globalCompositeOperation='source-in'; sx.fillStyle='#000'; sx.fillRect(0,0,B,B);
+  x.filter=`blur(${(0.024*B).toFixed(1)}px)`; for(let i=1;i<=14;i++){ x.globalAlpha=0.05; x.drawImage(si,o+i*0.0126*B,o+i*0.0134*B,B,B); }
+  const r={c,o,B}; GOL.set(img,r); return r; }
+function ikonCiz(img,cx,cy,boy,a,t,faz,koyu=0){
+  if(a<=0.001) return; const yy=cy+Math.sin(t*1.7+faz)*3*KAM.s, g=golgeSprite(img), k=boy/g.B;
+  ctx.save(); ctx.globalAlpha=a; ctx.drawImage(g.c,cx-boy/2-g.o*k,yy-boy/2-g.o*k,g.c.width*k,g.c.height*k);
+  if(koyu>0.001) ctx.filter=`grayscale(${koyu}) brightness(${1-0.55*koyu})`; ctx.globalAlpha=a*(1-0.35*koyu); ctx.drawImage(img,cx-boy/2,yy-boy/2,boy,boy); ctx.restore(); }
+const NK=new Neon(ISIK_KUCUK,2.4,0.3), NC=new Neon(ISIK_BUYUK,4.0,0.12), NP=new Neon(ISIK_KUCUK,3.0,0.5);
+function karo(d,t,g,renk,o={}){
+  if(g<=0.001) return; const vurgu=o.vurgu||0, koyu=o.koyu||0, cx_=o.cik||0; if(cx_>=0.999) return; const a=Math.min(1,g*1.8)*(o.a??1)*(1-cx_), sc=(0.3+0.7*imza(g))*(o.sc??1)*(1-0.3*cx_);
+  const [cx,cy]=P(d.x,d.y), s=SC(d.b)*sc*(1+0.08*vurgu), r=s*0.24, x0=cx-s/2, y0=cy-s/2;
+  if(koyu<0.999){ const rg=ctx.createRadialGradient(cx,cy+s*0.15,0,cx,cy+s*0.15,s*1.05); rg.addColorStop(0,rgba(renk,(0.18+0.32*vurgu)*a*(1-koyu))); rg.addColorStop(1,rgba(renk,0)); ctx.fillStyle=rg; ctx.fillRect(cx-s*1.2,cy-s*1.1,s*2.4,s*2.5); }
+  ctx.save(); ctx.globalAlpha=a; ctx.shadowColor='rgba(0,0,0,0.65)'; ctx.shadowBlur=SC(36); ctx.shadowOffsetX=SC(14); ctx.shadowOffsetY=SC(18);
+  ctx.beginPath(); ctx.roundRect(x0,y0,s,s,r); const gg=ctx.createLinearGradient(0,y0,0,y0+s); gg.addColorStop(0,`rgba(${46-20*koyu|0},${48-20*koyu|0},${56-22*koyu|0},0.96)`); gg.addColorStop(1,'rgba(10,11,14,0.97)'); ctx.fillStyle=gg; ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha=a*0.5; ctx.beginPath(); ctx.roundRect(x0+2,y0+2,s-4,s-4,r-2); ctx.strokeStyle='rgba(255,255,255,0.10)'; ctx.lineWidth=1.5; ctx.stroke(); ctx.restore();
+  if(koyu<0.999) NK.ciz((c)=>{ c.beginPath(); c.roundRect(x0,y0,s,s,r); }, dogru(x0,y0,x0+s,y0+s,[255,246,232],renk), (1.0+0.9*vurgu)*a*(1-koyu), 0.6, null, 2.8);
+  if(koyu>0.001){ ctx.save(); ctx.globalAlpha=a*koyu; ctx.beginPath(); ctx.roundRect(x0,y0,s,s,r); ctx.strokeStyle='rgba(120,122,132,0.85)'; ctx.lineWidth=SC(2.2); ctx.stroke(); ctx.restore(); }
+  ikonCiz(IK[d.ik],cx,cy,s*0.72,a,t,d.x*0.01,koyu);
+  const fl=(1-g)**2*(g>0?1:0)*(1-cx_); if(fl>0.01&&koyu<0.5){ const fg=ctx.createRadialGradient(cx,cy,0,cx,cy,s*0.6); fg.addColorStop(0,`rgba(255,255,255,${0.9*fl})`); fg.addColorStop(1,'rgba(255,255,255,0)'); ctx.fillStyle=fg; ctx.fillRect(cx-s,cy-s,2*s,2*s); }
+  if(o.soru){ const [qx,qy]=[x0+s*0.92,y0+s*0.08], rr=s*0.17; ctx.save(); ctx.globalAlpha=a*o.soru; ctx.beginPath(); ctx.arc(qx,qy,rr,0,2*Math.PI); ctx.fillStyle='rgba(26,27,32,0.96)'; ctx.fill();
+    ctx.lineWidth=SC(2); ctx.strokeStyle='rgba(150,152,162,0.9)'; ctx.stroke(); fontKur(ctx,rr*1.25,800); ctx.fillStyle='#A4A6B0'; ctx.textAlign='center'; ctx.fillText('?',qx,qy+rr*0.45); ctx.restore(); }
+}
+// yay: u0..u1 arası (ileri ya da geri), uçta ok başı
+function yay(Q,u0,u1,renk,k,okUc){
+  if(Math.abs(u1-u0)<0.003||k<=0.001) return;
+  NC.ciz((c)=>{ c.beginPath(); const n=48; for(let i=0;i<=n;i++){ const u=u0+(u1-u0)*i/n, [x,y]=qb(Q,u), [sx,sy]=P(x,y); i?c.lineTo(sx,sy):c.moveTo(sx,sy); } }, tek(renk), k, 1.0, null, SC(5.2));
+  const [hx,hy]=qb(Q,u1), [bx,by]=qb(Q,u1-(u1>u0?0.02:-0.02)), [HX,HY]=P(hx,hy), [BX,BY]=P(bx,by);
+  if(okUc>0.01){ const a=Math.atan2(HY-BY,HX-BX), L=SC(22)*okUc; NC.ciz((c)=>{ c.beginPath(); c.moveTo(HX-L*Math.cos(a-0.55),HY-L*Math.sin(a-0.55)); c.lineTo(HX,HY); c.lineTo(HX-L*Math.cos(a+0.55),HY-L*Math.sin(a+0.55)); }, tek(renk), k, 1.0, null, SC(5.2)); }
+  return [HX,HY];
+}
+function kablo(A,B,p,renk,k){ if(p<=0.001) return; const [ax,ay]=P(A[0],A[1]), [bx,by]=P(A[0]+(B[0]-A[0])*p,A[1]+(B[1]-A[1])*p);
+  NC.ciz((c)=>{ c.beginPath(); c.moveTo(ax,ay); c.lineTo(bx,by); }, tek(renk), k, 0.8, null, SC(4.2)); if(p<0.98) NP.nokta(bx,by,SC(6),[255,255,255],1.3); }
+
+// ---------------------------------------------------------------- sahne
+const _bg=new Image();
+function sahne(t){
+  const k=KY(t); KAM={x:k.x,y:k.y,s:k.s};
+  const bs=1+(k.s-1)*0.35, bx=960-(k.x-960)*0.35*k.s, by=540-(k.y-540)*0.35*k.s;
+  ctx.drawImage(_bg,bx-960*bs,by-540*bs,1920*bs,1080*bs);
+  ctx.fillStyle='rgba(0,0,0,0.18)'; ctx.fillRect(0,0,1920,1080);
+  const vg=ctx.createRadialGradient(960,560,300,960,560,1150); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.62)'); ctx.fillStyle=vg; ctx.fillRect(0,0,1920,1080);
+  const kapan=cik(ara(t,O.kapat,0.4)), acil=cik(ara(t,O.asil,0.4)), sonuk=kapan*(1-acil);
+  NC.bas(); NP.bas();
+  // 1. tur: SEN -> SORU -> YZ, YZ -> CEVAP -> SEN; sonra kapanır
+  const p1=cizE(ara(t,O.soru,0.55)), r1=cizE(ara(t,O.kapat,0.45));
+  if(p1>r1){ const uc=yay(UST,r1,p1,V.soru1,1.15,cik(ara(t,O.soru+0.5,0.2))*(1-r1)); if(p1<0.99&&uc) NP.nokta(uc[0],uc[1],SC(7),[255,255,255],1.4); }
+  const p2=cizE(ara(t,O.cevap,0.55)), r2=cizE(ara(t,O.kapat+0.08,0.45));
+  if(p2>r2){ const uc=yay(ALT,r2,p2,V.cevap,1.15,cik(ara(t,O.cevap+0.5,0.2))*(1-r2)); if(p2<0.99&&uc) NP.nokta(uc[0],uc[1],SC(7),[255,255,255],1.4); }
+  // 2. tur: ok ters döner, soruyu yapay zekâ sorar
+  const p3=cizE(ara(t,O.tersi,0.6));
+  if(p3>0.001){ const uc=yay(UST,1,1-p3,V.soru2,1.3,cik(ara(t,O.tersi+0.55,0.2))); if(p3<0.99&&uc) NP.nokta(uc[0],uc[1],SC(7.5),[255,255,255],1.5); }
+  // yapay zekânın bildikleri
+  kablo([YZ.x+86,YZ.y-86],[PAZ.x-80,PAZ.y+46],cizE(ara(t,O.paz-0.1,0.4)),V.yz,0.9);
+  kablo([YZ.x+86,YZ.y+86],[FIN.x-80,FIN.y-46],cizE(ara(t,O.fin-0.1,0.4)),V.yz,0.9);
+  NC.bitir(ctx);
+  // karolar
+  NK.bas();
+  const senKoyu=0.75*cik(ara(t,O.seni,0.5));
+  karo(SEN,t,cik(ara(t,O.sen,0.48)),V.sen,{a:1-0.55*sonuk,koyu:senKoyu,soru:cik(ara(t,O.seni+0.2,0.4))});
+  karo(YZ,t,cik(ara(t,O.yz,0.48)),V.yz,{a:1-0.55*sonuk,vurgu:cik(ara(t,O.yz2,0.4))*(1-cik(ara(t,O.ama,0.4)))});
+  karo(SORU,t,cik(ara(t,O.soru+0.2,0.45)),V.soru1,{cik:cik(ara(t,O.kapat,0.35))});
+  karo(CEVAP,t,cik(ara(t,O.cevap+0.2,0.45)),V.cevap,{cik:cik(ara(t,O.kapat+0.08,0.35))});
+  karo(SORU,t,cik(ara(t,O.tersi+0.3,0.45)),V.soru2,{vurgu:0.6});
+  karo(PAZ,t,cik(ara(t,O.paz,0.48)),V.yz,{vurgu:0.5});
+  karo(FIN,t,cik(ara(t,O.fin,0.48)),V.yz,{vurgu:0.5});
+  karo(HED,t,cik(ara(t,O.hedef,0.48)),[120,122,132],{koyu:1,soru:cik(ara(t,O.hedef+0.3,0.3))});
+  karo(TAK,t,cik(ara(t,O.takil,0.48)),[120,122,132],{koyu:1,soru:cik(ara(t,O.takil+0.3,0.3))});
+  NK.bitir(ctx); NP.bitir(ctx);
+  // etiketler
+  const ea=1-0.55*sonuk;
+  etiket('SEN',SEN.x,SEN.y+SEN.b/2+60,46,cik(ara(t,O.sen+0.2,0.35))*ea,ara(t,O.sen+0.2,0.4),{gri:senKoyu>0.5});
+  etiket('YAPAY ZEKÂ',YZ.x,YZ.y+YZ.b/2+60,46,cik(ara(t,O.yz+0.2,0.35))*ea,ara(t,O.yz+0.2,0.45));
+  etiket('SORU',SORU.x,SORU.y-SORU.b/2-30,36,cik(ara(t,O.soru+0.35,0.3))*(1-cik(ara(t,O.kapat,0.3)))+cik(ara(t,O.tersi+0.45,0.3)),1);
+  etiket('CEVAP',CEVAP.x,CEVAP.y+CEVAP.b/2+50,36,cik(ara(t,O.cevap+0.35,0.3))*(1-cik(ara(t,O.kapat+0.08,0.3))),1);
+  etiket('SORUYU O SORAR',960,150,56,cik(ara(t,O.baslik,0.3))*(1-cik(ara(t,O.ama,0.4))),ara(t,O.baslik,0.55));
+  etiket('PAZARLAMA',PAZ.x,PAZ.y+PAZ.b/2+48,36,cik(ara(t,O.paz+0.2,0.3)),ara(t,O.paz+0.2,0.45));
+  etiket('FİNANS',FIN.x,FIN.y+FIN.b/2+48,36,cik(ara(t,O.fin+0.2,0.3)),ara(t,O.fin+0.2,0.4));
+  etiket('HEDEFİN',HED.x,HED.y+HED.b/2+48,36,cik(ara(t,O.hedef+0.2,0.3)),ara(t,O.hedef+0.2,0.4),{gri:1});
+  etiket('TAKILDIĞIN YER',TAK.x,TAK.y+TAK.b/2+48,32,cik(ara(t,O.takil+0.3,0.3)),ara(t,O.takil+0.3,0.5),{gri:1});
+}
+window.kare=async(n,t)=>{ _bg.src=`bg/d_${String(n).padStart(4,'0')}.jpg`; await _bg.decode();
+  ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.filter='none'; ctx.clearRect(0,0,1920,1080);
+  sahne(t); return true; };
+window.hazir=false;
+(async()=>{ await document.fonts.load('900 40px ARC','SEN YAPAY ZEKÂ SORU CEVAP PAZARLAMA FİNANS HEDEFİN TAKILDIĞIN YER ?');
+  await Promise.all(Object.values(IK).map(i=>i.decode())); window.hazir=true; })();
+</script></body></html>

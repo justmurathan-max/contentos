@@ -1,0 +1,5 @@
+{
+ "name": "contentos-cizim",
+ "private": true,
+ "dependencies": { "playwright-core": "^1.49.0" }
+}

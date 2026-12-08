@@ -1,0 +1,72 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- TEK BAŞINA DEV BİR ORDU (2:22): ortada sıcak SEN halkası; "farklı görevleri olan bir sürü ajan"da görev ikonlu nane ajanlar
+     yörüngeye fırlar, hatlardan iş gider; "tek başına dev bir orduya"da kamera geri çekilir, halka halka yüzlerce ajan belirir. -->
+<style>
+@font-face{font-family:'IEB';src:url('fonts/Inter-ExtraBold.otf');font-weight:800;}
+@font-face{font-family:'IEB';src:url('fonts/Inter-Bold.otf');font-weight:700;}
+html,body{margin:0;background:transparent;width:1920px;height:1080px;overflow:hidden}
+canvas{position:absolute;left:0;top:0}
+#on{position:absolute;left:-9999px;top:-300px;font:800 40px IEB}
+</style></head><body><div id="on">SEN TEK BAŞINA DEV BİR ORDU</div>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="neon/ikonlar.js"></script><script src="neon/neon.js"></script>
+<script>
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const C={x:960,y:520}, RS=92;
+const IK=['mail','calendar','file-text','search','pen-line','megaphone','chart-no-axes-column','code'];
+// halkalar: yarıçap, adet, ajan yarıçapı, ikon boyu (0: yalnız nokta)
+const KAT=[{R:285,n:8,r:50,ik:46},{R:500,n:14,r:34,ik:30},{R:720,n:22,r:24,ik:0},{R:950,n:32,r:17,ik:0},{R:1185,n:42,r:12,ik:0}];
+const AJ=[];
+KAT.forEach((k,j)=>{ for(let i=0;i<k.n;i++){ const a=-Math.PI/2+2*Math.PI*i/k.n+(j%2===0?Math.PI/k.n:0);
+  AJ.push({j,i,a,x:C.x+k.R*Math.cos(a),y:C.y+k.R*Math.sin(a),r:k.r,ik:k.ik?(j===0?IK[i]:'bot'):null}); } });
+const NS=new Neon(ISIK_BUYUK), NA=new Neon(ISIK_KUCUK,2.0,0.22), NI=new Neon(ISIK_KUCUK,1.8,0.25);
+let S, KY, CIK;
+window.kur=(spec)=>{
+  S=spec; const o=spec.olay, T=spec.sure;
+  // 28 Ekim: geri çekilme durup kalkmasın diye ölçek log uzayında monoton kübikle (hız sürekli; dönüş noktasında yumuşak duruş)
+  const KT=[0,o.tek-0.1,o.tek+2.5,T], ls=monoton(KT,[0,Math.log(1.04),Math.log(0.44),Math.log(0.405)]), ly=monoton(KT,[520,520,540,540]);
+  KY=(t)=>({x:960,y:ly(Math.min(t,T)),s:Math.exp(ls(Math.min(t,T)))});
+  // her ajanın doğuş anı: 1. halka "farklı görevleri"nde tek tek, 2. halka "bir sürü ajan"da, dış halkalar geri çekilirken dalga dalga
+  // 28 Ekim (kullanıcı: "ajanların saçılması daha smooth olabilir"): iç halka SEN'den imza eğrisiyle tek tek çıkar; diğer halkalar
+  // merkezden fırlamaz, kendi yerinde yumuşakça doğar (biraz içeriden dışarı süzülür, solgundan nete, küçükten büyüğe).
+  // Dış halkalar kamera geri çekildikçe dalga dalga, halka içinde sabit ama düzensiz aralıklarla belirir (yanıp sönme yok).
+  const bas=[o.farkli, o.suru, o.tek+0.15, o.tek+0.5, o.tek+0.85], yay=[0.15*8,0.45,0.55,0.6,0.65], sure=[0.8,0.9,1.1,1.15,1.2];
+  const rnd=(i,j)=>{ const v=Math.sin(i*127.1+j*311.7)*43758.5453; return v-Math.floor(v); };
+  for(const a of AJ){ const k=KAT[a.j].n; a.t0=bas[a.j]+(a.j===0?yay[0]*a.i/k:yay[a.j]*rnd(a.i,a.j)); a.d=sure[a.j]; }
+};
+window.ciz=(t)=>{
+  const o=S.olay; KAM=KY(t);
+  temizle(cv);
+  NS.bas(); NA.bas(); NI.bas();
+  // SEN
+  const ps=cizE(ara(t,0,0.8)), fls=1+0.35*Math.exp(-Math.max(0,t-o.an)/0.3)*(t>o.an?1:0);
+  dolguDaire(ctx,C.x,C.y,RS,SICAK_DOLGU,cik(ara(t,0.3,0.6))*1.2,0.24,0.16,0.12);
+  NS.ciz(halkaYol(C.x,C.y,RS,ps,-Math.PI/2,1),konik(...P(C.x,C.y),SICAK),fls);
+  ikon(NI,'user',C.x,C.y,88,tek(IT([255,236,214])),cizE(ara(t,0.15,0.7)),0.95);
+  // ajanlar
+  for(const a of AJ){
+    const u=ara(t,a.t0,a.d); if(u<=0) continue;
+    const Rk=KAT[a.j].R, m=a.j===0?imza(u):cik(u), R0=a.j===0?0:Rk*(a.j===1?0.8:0.86), rr=lerp(R0,Rk,m);
+    const x=C.x+rr*Math.cos(a.a), y=C.y+rr*Math.sin(a.a), r=a.r*(a.j===0?0.4+0.6*m:0.55+0.45*m), gor=a.j===0?1:cik(ara(t,a.t0,0.5));
+    const p=cizE(ara(t,a.t0+0.1,0.5));
+    if(a.j===0){ // SEN'den ajana hat + iş darbesi
+      const ux=(x-C.x)/Math.hypot(x-C.x,y-C.y)||0, uy=(y-C.y)/Math.hypot(x-C.x,y-C.y)||0;
+      const xa=C.x+ux*(RS+8), ya=C.y+uy*(RS+8), xb=x-ux*(r+8), yb=y-uy*(r+8);
+      if(m>0.3) NA.ciz((xx)=>{xx.beginPath(); xx.moveTo(...P(xa,ya)); xx.lineTo(...P(lerp(xa,xb,cik((m-0.3)/0.7)),lerp(ya,yb,cik((m-0.3)/0.7))));},tek(R.nane),0.55,0.5);
+      for(const tp of [o.kurup+0.06*a.i, o.kurup+0.9+0.06*a.i]){ const v=ara(t,tp,0.5); if(v>0&&v<1) NA.nokta(...P(lerp(xa,xb,v),lerp(ya,yb,v)),3.5,AT([235,255,250]),Math.sin(Math.PI*v)); }
+      dolguDaire(ctx,x,y,r,SERIN_DOLGU,m*1.2,0.24,0.16,0.12);
+    }
+    NA.ciz(halkaYol(x,y,r,p,-Math.PI/2,1),konik(...P(x,y),SERIN),(a.j<2?1:0.9)*gor,a.j<2?1:0.7);
+    if(a.ik) ikon(NI,a.ik,x,y,a.ik==='bot'?30:46,tek(AT([225,255,245])),cizE(ara(t,a.t0+0.2,0.5)),0.9);
+    else NA.nokta(...P(x,y),Math.max(2.5,a.r*0.22),AT([220,255,245]),0.9*gor);
+  }
+  NS.bitir(ctx); NA.bitir(ctx); NI.bitir(ctx);
+  // yazılar
+  yazi(ctx,'SEN',C.x,C.y+RS+66,cik(ara(t,0.35,0.45)),{fs:46});
+  const k0=KAM; KAM={x:960,y:540,s:1};
+  const gd=cik(ara(t,o.dev-0.3,0.6));
+  if(gd>0){ const g=ctx.createLinearGradient(0,820,0,1080); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(0.55,`rgba(0,0,0,${0.62*gd})`); g.addColorStop(1,`rgba(0,0,0,${0.75*gd})`); ctx.fillStyle=g; ctx.fillRect(0,820,W,260); }
+  yazi(ctx,'TEK BAŞINA DEV BİR ORDU',960,1000,cik(ara(t,o.dev-0.1,0.55)),{fs:72});
+  KAM=k0;
+};
+</script></body></html>

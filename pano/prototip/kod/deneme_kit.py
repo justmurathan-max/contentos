@@ -1,0 +1,31 @@
+import asyncio, json
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
+        pg = await b.new_page(viewport={'width': 1440, 'height': 900})
+        hata = []
+        pg.on('pageerror', lambda e: hata.append(str(e)))
+        pg.on('console', lambda m: hata.append('konsol: ' + m.text + ' @ ' + str(m.location.get('url'))) if m.type == 'error' and 'favicon' not in str(m.location.get('url')) else None)
+        await pg.goto('http://localhost:8765/index.html#inceleme'); await pg.wait_for_timeout(900)
+        await pg.evaluate("window.__pano.git('kendini-egit','kareler')"); await pg.wait_for_timeout(700)
+        await pg.click('#gKare [data-kare="siyah1a"]'); await pg.wait_for_timeout(2500)
+        await pg.screenshot(path='/tmp/ekran/kit_siyah1.png')
+        await pg.fill('#sKare input[data-ksatir="1"]', 'BİLGİYE ULAŞMAK DEĞİL, UYGULAMAK.'); await pg.wait_for_timeout(800)
+        k = await pg.evaluate("JSON.stringify(window.__pano.kare())")
+        print('siyah fark', json.loads(k).get('fark'))
+        ws = await pg.evaluate("(() => { const f = document.querySelector('#kifr'); return JSON.stringify(f.contentWindow.__siyah && f.contentWindow.__siyah()); })()")
+        print('sayfa', ws[:200])
+        await pg.screenshot(path='/tmp/ekran/kit_siyah2.png')
+        await pg.click('#kirinti [data-karegeri]'); await pg.wait_for_timeout(400)
+        await pg.click('#gKare [data-kare="alt1"]'); await pg.wait_for_timeout(2500)
+        await pg.click('#koynat'); await pg.wait_for_timeout(2600)
+        await pg.screenshot(path='/tmp/ekran/kit_alt1.png')
+        await pg.click('#koynat'); await pg.wait_for_timeout(300)
+        await pg.fill('#sKare input[data-ksatir="1"]', 'AYIRACAK ŞEY DE TAM OLARAK BU'); await pg.wait_for_timeout(800)
+        await pg.screenshot(path='/tmp/ekran/kit_alt2.png')
+        await pg.click('#kKaydet'); await pg.wait_for_timeout(300)
+        print('kayıt', await pg.evaluate("JSON.stringify(window.__pano.veri.sahne)"))
+        print('hatalar', hata[:8])
+        await b.close()
+asyncio.run(main())

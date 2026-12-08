@@ -1,0 +1,220 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<!-- Siyah ekran cümlesi, panoda canlı (23 Kasım 2026). Kitin (siyah-ekran-alinti-karti) iki parçasının tarayıcıdaki karşılığı:
+     yazı geçişi src/AcYazi.tsx + SiyahEkran.tsx (harf harf, D3Z izleme, 6CL dalga, İ noktası) ve birleştirme py/siyah_birlestir.py
+     (zemin: arkaplan.py, uzun gölge ve iç gölge: golge.py, radyal renk rampası, Deep Glow). Değerler kitten, değiştirilmedi.
+     Kurgu çizgisine oturtma (siyah_ke.py hazirla): sabit harf hızı, son harf konuşma bitmeden 0,3 sn önce; ölçek en geniş satır son
+     karede 1640 px olacak biçimde. Önizleme yarı çözünürlükte çizilir; videoya kit çizer. Zemin, kitin 6 sn'lik döngüsünden 75 kare. -->
+<style>
+@font-face{font-family:AnyS;src:url(font/Anybody-W150-900.woff2)}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0a0a0a}
+#c{position:absolute;left:0;top:0;width:1920px;height:1080px}
+</style></head><body><canvas id="c"></canvas>
+<svg width="0" height="0" style="position:absolute"><filter id="esik" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.0000 0.0284 0.0641 0.1067 0.1555 0.2095 0.2673 0.3274 0.3877 0.4461 0.5000 0.5500 0.6000 0.6500 0.7000 0.7500 0.8000 0.8500 0.9000 0.9500 1.0000"/><feFuncG type="table" tableValues="0.0000 0.0284 0.0641 0.1067 0.1555 0.2095 0.2673 0.3274 0.3877 0.4461 0.5000 0.5500 0.6000 0.6500 0.7000 0.7500 0.8000 0.8500 0.9000 0.9500 1.0000"/><feFuncB type="table" tableValues="0.0000 0.0284 0.0641 0.1067 0.1555 0.2095 0.2673 0.3274 0.3877 0.4461 0.5000 0.5500 0.6000 0.6500 0.7000 0.7500 0.8000 0.8500 0.9000 0.9500 1.0000"/></feComponentTransfer></filter></svg>
+<script>
+const R = 0.5, W = Math.round(1920 * R), H = Math.round(1080 * R);
+const RAMPA = { cx: 1000.1, cy: 210.1, rad: 3529, us: 5.845, taban: 0.0305 };
+const GOLGE = { uz: 94, bas: 1.0, son: 0.25, yum: 1.2 };
+const IC = { opak: 0.85, lam: 8.5, yum: 0.8 };
+const PARLAMA = { sig: [3, 10, 30, 90, 260], kaz: [0.2152, 0.2630, 0.2391, 0.1673, 0.1195] };
+const SIYAH_HARF = 3.667 / 35, SIYAH_EN = 1640, CAPA0 = 26.41, BEKLE = 1.15;
+const EK = { 'YA': -0.27, 'Yİ': -0.12, 'KO': -0.10 };
+const TRIM = true;                      // satır kutusu büyük harf yüksekliğine kırpılır (text-box-trim); kalibrasyonla seçildi
+const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const X = cv.getContext('2d');
+const cA = mk(), cAE = mk(), cPAL = mk(), cG = mk(), cT = mk(), cE = mk(), cL = mk(), cI = mk(), cAG = mk();
+const ol = document.createElement('canvas').getContext('2d');
+let S = null, ZEMIN = null, hazir = false;
+
+// ---------- yardımcılar (AcYazi.tsx) ----------
+const c01 = x => Math.min(1, Math.max(0, x));
+const acKolay = u => { const x = c01(u), m = 1 - Math.cbrt(1 - x); return 3 * m * m - 2 * m * m * m; };
+const tablo = (T, u) => { if (u <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (u <= T[i][0]) { const k = (u - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[i - 1][1] + k * (T[i][1] - T[i - 1][1]); } return T[T.length - 1][1]; };
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
+const gurultu = (x, tohum) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i + tohum * 101.3) * (1 - u) + hash(i + 1 + tohum * 101.3) * u; };
+const trBuyuk = s => String(s).replace(/i/g, 'İ').replace(/ı/g, 'I').toLocaleUpperCase('tr').split(/\s+/).filter(Boolean).join(' ');
+const bosluk = c => /\s/.test(c);
+
+// ölçü: tek harf ilerlemesi ve çift aralığı (kern_ekle.py: fontun kerning'i + Benzin farkları)
+const advOnbellek = {};
+function adv(ch) { if (advOnbellek[ch] == null) { ol.font = `${S.boy}px AnyS`; ol.fontKerning = 'none'; advOnbellek[ch] = ol.measureText(ch).width; } return advOnbellek[ch]; }
+function kernSatir(m) {
+  ol.font = `${S.boy}px AnyS`; const h = Array.from(m), o = [];
+  for (let i = 0; i < h.length; i++) {
+    let k = 0;
+    if (i < h.length - 1) {
+      ol.fontKerning = 'normal'; const ab = ol.measureText(h[i] + h[i + 1]).width;
+      ol.fontKerning = 'none'; const a0 = ol.measureText(h[i]).width, b0 = ol.measureText(h[i + 1]).width;
+      k = (ab - a0 - b0) / S.boy + (EK[h[i] + h[i + 1]] || 0);
+    }
+    o.push(Math.round(k * 1e5) / 1e5);
+  }
+  return o;
+}
+function satirGenislik(m, kern) {   // kern_ekle.satir_genislik: son harf hariç izleme + kern
+  const h = Array.from(m); let t = 0;
+  h.forEach((c, i) => { t += adv(c); if (i < h.length - 1) t += S.tabanIzleme / 1000 * S.boy + kern[i] * S.boy; });
+  return t;
+}
+function d3zEk(sat, t, d3z) {
+  if (!d3z) return sat.map(() => 0);
+  const nt = sat.join('\n').length; let tum = 0; const ek = [];
+  sat.forEach((s, si) => { if (si > 0) tum++; let e = 0; for (let ci = 0; ci < s.length; ci++) { const p = (tum + 0.5) / nt; if (ci < s.length - 1) e += t * d3z * 5 * Math.sqrt(Math.max(0, 1 - (2 * p - 1) ** 2)); tum++; } ek.push(e); });
+  return ek;
+}
+
+// ---------- kur: kitin sahne ayarı + satırlar + konuşmanın bittiği an (siyah_ke.py hazirla) ----------
+window.kur = (sp) => {
+  const b = sp.taban || sp;   // kitin ayarı (sahneler/AD/siyah.json, hazirla uygulanmış)
+  S = JSON.parse(JSON.stringify(b));
+  const yeni = (sp.satirlar && sp.satirlar.length ? sp.satirlar : S.satirlar).map(trBuyuk).filter(Boolean);
+  const son = sp.olay && sp.olay.son != null ? sp.olay.son : S._son, dur = sp.sure || S.sure / S.fps;
+  const ayni = JSON.stringify(yeni) === JSON.stringify(S.satirlar) && Math.abs(son - S._son) < 0.004 && Math.abs(dur - S.sure / S.fps) < 0.004;
+  S.sureSn = dur; S.ofs = S.zemin_ofset || 0;
+  if (!ayni) {
+    const n = yeni.length;
+    S.satirlar = yeni;
+    S.anchor = [S.anchor[0], +(CAPA0 + S.satir * (n - 2) / 2).toFixed(3)];
+    for (const k in advOnbellek) delete advOnbellek[k];
+    S.kern = yeni.map(kernSatir);
+    const N = yeni.join('').replace(/\s/g, '').length;
+    const sure0 = Math.round((SIYAH_HARF * N + BEKLE) * 30), tSon0 = (sure0 - 1) / 30;
+    const ek = d3zEk(yeni, tSon0, S.d3z);
+    const w100 = Math.max(...yeni.map((m, i) => satirGenislik(m, S.kern[i]) + ek[i]));
+    S.olcek.v0 = Math.min(70, 100 * SIYAH_EN / w100 - S.olcek.hiz * dur);
+    const nn = yeni.map(x => x.replace(/ /g, '').length), NN = nn.reduce((a, c) => a + c, 0);
+    let t0 = 0.05, r = (son - 0.3 - t0) / (NN + 0.5 * nn[n - 1]);
+    t0 = Math.max(t0, 0.02 + nn[0] * r / 2); r = (son - 0.3 - t0) / (NN + 0.5 * nn[n - 1]);
+    let c = 0; S.satirZaman = nn.map(ni => { const z = { gir: t0 + c * r - ni * r / 2, bitir: t0 + c * r + 1.5 * ni * r }; c += ni; return z; });
+    S.isaret = S.satirZaman[n - 1].bitir; S.w100 = w100;
+  }
+};
+window.fontHazir = async () => { await document.fonts.load('100px AnyS'); await zeminYukle(); };
+function zeminYukle() { if (ZEMIN) return Promise.resolve(); return new Promise(r => { const i = new Image(); i.onload = () => { ZEMIN = i; r(); }; i.onerror = () => r(); i.src = 'siyah_zemin.png'; }); }
+const RAMP = mk();
+(() => { const g = RAMP.getContext('2d'), d = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X0 = (x + 0.5) / R, Y0 = (y + 0.5) / R, dd = Math.hypot(X0 - RAMPA.cx, Y0 - RAMPA.cy) / RAMPA.rad;
+    const v = Math.pow(c01(1 - dd), RAMPA.us) * (1 - RAMPA.taban) + RAMPA.taban, i = (y * W + x) * 4;
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.round(v * 255); d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0); })();
+
+// ---------- yazı katmanları ----------
+function harfler(t) {
+  const N = S.satirlar.join('').replace(/\s/g, '').length, Ntum = Array.from(S.satirlar.join('\n')).length, dikey = S.dikey || 1;
+  const tabanPx = (S.tabanIzleme || 0) / 1000 * S.boy;
+  let idx = 0, tum = 0; const out = [];
+  S.satirlar.forEach((satir, si) => {
+    const sz = S.satirZaman && S.satirZaman[si], h = Array.from(satir), Ns = h.filter(c => !bosluk(c)).length;
+    let idxS = 0; if (si > 0) tum++;
+    const L = h.map((ch, ci) => {
+      const bo = bosluk(ch), k = tum++;
+      let a = 0, parlak = 1;
+      if (!bo) {
+        let x, off;
+        if (sz) { x = (idxS + 0.5) / Ns; off = t < sz.gir ? -1 : t >= sz.bitir ? 1 : -1 + 2 * (t - sz.gir) / (sz.bitir - sz.gir); }
+        else { x = (idx + 0.5) / N; off = t < S.giris ? -1 : t >= S.isaret ? 1 : -1 + 2 * (t - S.giris) / (S.isaret - S.giris); }
+        idx++; idxS++;
+        a = acKolay(x - off);
+        if (S.gorunur && a > 0) parlak = Math.min(1, tablo(S.gorunur, x - off) / Math.max(1e-3, 1 - a));
+      }
+      let iz = tabanPx + S.izleme * a + ((S.ekIzleme || {})[ch] || 0) + (((S.kern || [])[si] || [])[ci] || 0) * S.boy;
+      if (S.d3z) { const p = (k + 0.5) / Ntum; iz += Math.max(0, t - S.giris) * S.d3z * 5 * Math.sqrt(Math.max(0, 1 - (2 * p - 1) ** 2)); }
+      let dy = 0, rot = 0;
+      const kx = S.kayma ? S.kayma[0] * a : 0, ky = S.kayma ? S.kayma[1] * a / dikey : 0;
+      if (S.dalga) { const D = S.dalga, w = D.kor * gurultu(t * D.hz, 7) + (1 - D.kor) * gurultu(t * D.hz + k * 13.37, k + 11); dy = D.y * w / dikey; rot = D.aci * w; }
+      const nok = ch === 'İ' && S.noktaI;
+      return { ch: nok ? 'I' : ch, nok, bo, a, parlak, iz, dy, rot, kx, ky, adv: adv(nok ? 'I' : ch) };
+    });
+    out.push({ taban: si * S.satir, L });
+  });
+  return out;
+}
+function yaziCiz(t) {
+  const s = (S.olcek.v0 + S.olcek.hiz * t) / 100, dikey = S.dikey || 1, boy = S.boy, cap = S.capOran * boy;
+  const asc = S.metrik.asc, desc = S.metrik.desc, altTaban = (1 - asc + desc) / 2 * boy;
+  const kat = [cA, cAE, cPAL].map(c => c.getContext('2d'));
+  kat[0].setTransform(1, 0, 0, 1, 0, 0); kat[0].clearRect(0, 0, W, H);
+  kat[1].setTransform(1, 0, 0, 1, 0, 0); kat[1].clearRect(0, 0, W, H);
+  kat[2].setTransform(1, 0, 0, 1, 0, 0); kat[2].globalAlpha = 1; kat[2].fillStyle = '#000'; kat[2].fillRect(0, 0, W, H);
+  kat.forEach(g => { g.font = `${boy}px AnyS`; g.fontKerning = 'none'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; });
+  for (const sat of harfler(t)) {
+    const B = TRIM ? sat.taban : sat.taban - cap + (1 + asc - desc) / 2 * boy;
+    const yo = TRIM ? B : sat.taban - cap + boy;
+    const gen = sat.L.reduce((a, h) => a + h.adv + h.iz, 0);
+    let x = -gen / 2;
+    for (const h of sat.L) {
+      const al = 1 - h.a;
+      if (!h.bo && al > 0.002) {
+        const cx = x + h.adv / 2, cy = B - (asc - desc) / 2 * boy;
+        const ae = c01((al - 0.18) / 0.08), pal = al * h.parlak;
+        [[kat[0], al], [kat[1], ae], [kat[2], pal]].forEach(([g, op]) => {
+          if (op <= 0.002) return;
+          g.setTransform(R, 0, 0, R, 0, 0);
+          g.translate(S.konum[0], S.konum[1]); g.scale(s, s); g.translate(-S.anchor[0], -S.anchor[1]);
+          g.translate(0, yo); g.scale(1, dikey); g.translate(0, -yo);
+          g.translate(cx + h.kx, cy + h.dy + h.ky); g.rotate(h.rot * Math.PI / 180); g.translate(-cx, -cy);
+          g.globalAlpha = op; g.fillText(h.ch, x, B);
+          if (h.nok) { const r = S.noktaI.cap / 2, ny = B - capH(cap, dikey) - S.noktaI.bosluk / dikey - r / dikey; g.beginPath(); g.ellipse(cx, ny, r, r / dikey, 0, 0, Math.PI * 2); g.fill(); }
+        });
+      }
+      x += h.adv + h.iz;
+    }
+  }
+  kat.forEach(g => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; });
+}
+const capH = (cap) => cap;
+
+// ---------- birleştirme (siyah_birlestir.birlestir) ----------
+function gri(c, kaynak, beyazZemin) { const g = c.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.filter = 'none'; g.fillStyle = beyazZemin ? '#fff' : '#000'; g.fillRect(0, 0, W, H); if (kaynak) g.drawImage(kaynak, 0, 0); return g; }
+function maxIlerlet(c, uzun, ilk, ters) {   // en büyük azalan kopya: g(p) = max_d m(p ∓ d·u)·e^(−d/μ), ikinin kuvvetleriyle
+  const g = c.getContext('2d'), tg = cT.getContext('2d'), u = Math.SQRT1_2;
+  for (let d = 1; d <= ilk; d *= 2) {
+    const k = Math.exp(-d / uzun), dx = (ters ? -1 : 1) * d * u;
+    tg.globalCompositeOperation = 'source-over'; tg.globalAlpha = 1; tg.filter = 'none';
+    tg.fillStyle = ters ? '#fff' : '#000'; tg.fillRect(0, 0, W, H);
+    tg.drawImage(c, dx, dx);
+    tg.fillStyle = `rgba(0,0,0,${1 - k})`; tg.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighten'; g.drawImage(cT, 0, 0); g.globalCompositeOperation = 'source-over';
+  }
+}
+function zeminCiz(t) {
+  X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; X.filter = 'none';
+  if (!ZEMIN) { X.fillStyle = '#0d0d0d'; X.fillRect(0, 0, W, H); return; }
+  const f = ((((t + S.ofs) % 6) + 6) % 6) * 12.5, i0 = Math.floor(f) % 75, i1 = (i0 + 1) % 75, w = f - Math.floor(f);
+  const tile = i => [(i % 8) * 480, Math.floor(i / 8) * 270, 480, 270];
+  X.imageSmoothingQuality = 'high';
+  X.drawImage(ZEMIN, ...tile(i0), 0, 0, W, H);
+  if (w > 0.01) { X.globalAlpha = w; X.drawImage(ZEMIN, ...tile(i1), 0, 0, W, H); X.globalAlpha = 1; }
+}
+window.ciz = (t) => {
+  if (!S) return;
+  t = Math.max(0, Math.min(t, S.sureSn - 1 / 25));
+  const s = (S.olcek.v0 + S.olcek.hiz * t) / 100;
+  zeminCiz(t);
+  yaziCiz(t);
+  // uzun gölge (golge.uzun_golge): ışık sol üstten, gölge sağ alta; uzunlukta %25'e iner
+  const Lg = GOLGE.uz * s * R, mu = Lg / Math.log(GOLGE.bas / GOLGE.son);
+  gri(cG, cAE, false); maxIlerlet(cG, mu, 256, false);
+  const gI = gri(cI, null, true); gI.filter = `blur(${GOLGE.yum * R}px)`; gI.globalCompositeOperation = 'difference'; gI.drawImage(cG, 0, 0); gI.filter = 'none'; gI.globalCompositeOperation = 'source-over';
+  X.globalCompositeOperation = 'multiply'; X.drawImage(cI, 0, 0); X.globalCompositeOperation = 'source-over';
+  // iç gölge (golge.ic_golge): harfin içinde sağ alt kenara uzaklıkla azalan karartma
+  const lam = IC.lam * s * R;
+  const gE = gri(cE, null, true); gE.filter = 'brightness(0)'; gE.drawImage(cA, 0, 0); gE.filter = 'none';
+  maxIlerlet(cE, lam, 32, true);
+  gri(cAG, cA, false);
+  gE.globalCompositeOperation = 'multiply'; gE.drawImage(cAG, 0, 0); gE.globalCompositeOperation = 'source-over';
+  const gT = gri(cT, null, false); gT.filter = `blur(${IC.yum * R}px)`; gT.drawImage(cE, 0, 0); gT.filter = 'none';
+  gT.globalCompositeOperation = 'multiply'; gT.drawImage(cAG, 0, 0); gT.globalCompositeOperation = 'source-over';
+  // renk: rampa · (1 − 0,85·iç) · görünürlük · alfa
+  const gL = gri(cL, RAMP, false);
+  const gI2 = gri(cI, null, true); gI2.globalAlpha = IC.opak; gI2.globalCompositeOperation = 'difference'; gI2.drawImage(cT, 0, 0); gI2.globalAlpha = 1; gI2.globalCompositeOperation = 'source-over';
+  gL.globalCompositeOperation = 'multiply'; gL.drawImage(cI, 0, 0); gL.drawImage(cPAL, 0, 0); gL.globalCompositeOperation = 'source-over';
+  // yazı: zemin·(1 − α) + renk·α, sonra Deep Glow
+  X.filter = 'brightness(0)'; X.drawImage(cA, 0, 0); X.filter = 'none';
+  X.globalCompositeOperation = 'lighter'; X.drawImage(cL, 0, 0);
+  PARLAMA.sig.forEach((sg, i) => { X.globalAlpha = PARLAMA.kaz[i]; X.filter = `url(#esik) blur(${sg * R}px)`; X.drawImage(cL, 0, 0); });   // eşik: yumuşak geçişli (esik 0,005, yumuşak 1)
+  X.globalAlpha = 1; X.filter = 'none'; X.globalCompositeOperation = 'source-over';
+};
+window.__siyah = () => S && { v0: S.olcek.v0, w100: S.w100, satirZaman: S.satirZaman, kern: S.kern, anchor: S.anchor };
+</script></body></html>

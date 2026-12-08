@@ -1,0 +1,18 @@
+{
+ "_aciklama": "Akış panosundaki durak dairelerinin kareleri. Yollar pano klasörüne göre yazılır. Burada olmayan durak kendiliğinden seçilir: Video güncel sürümden, Önizleme son önizlemeden, Kareler son kare turundan.",
+ "durak_kareleri": {
+  "kendini-egit": {
+   "kesim": {"dosya": "../videolar/kendini-egit/surumler/Kendini_Egit_onizleme_C_v8_1080p.mp4", "t": 1},
+   "harita": {"dosya": "../videolar/kendini-egit/kurgu/kareler_v7_kalan/s7_fermuar.jpg"},
+   "kareler": {"dosya": "../videolar/kendini-egit/kurgu/kareler_v8_yazi/y_B1_yuzde99.jpg"},
+   "onizleme": {"dosya": "../videolar/kendini-egit/surumler/Kendini_Egit_onizleme_C_v8_1080p.mp4", "t": 8}
+  },
+  "ajan": {
+   "kesim": {"dosya": "../../Videolar/Ajan/kurgu/stil_kareleri_26ekim/kg_kareler/kg01.jpg"},
+   "harita": {"dosya": "../../Videolar/Ajan/kurgu/stil_kareleri_26ekim/kelime_gruplari_1-9_onayli.jpg"},
+   "kareler": {"dosya": "../../Videolar/Ajan/kurgu/stil_kareleri_26ekim/alt_textler_ortali_onayli.jpg"},
+   "onizleme": {"dosya": "../../Videolar/Ajan/kurgu/tam_kurgu_26ekim/onizleme/3t_onizleme.mp4", "t": 3},
+   "video": {"dosya": "../../Videolar/Ajan/kurgu/tam_kurgu_26ekim/Ajan_Tam_Kurgu_21Kasim_v17_1080p.mp4", "t": 120}
+  }
+ }
+}

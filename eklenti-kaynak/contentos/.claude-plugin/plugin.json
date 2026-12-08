@@ -1,0 +1,17 @@
+{
+  "name": "contentos",
+  "displayName": "ContentOS",
+  "version": "0.5.2",
+  "description": "Berk Sezgin kanalının video kurgu motoru. Ham çekimden yayına hattı durak durak yürütür, işi panodan alır ve panoya yazar, kuralı Marka Beyni'nden okur, onaysız adım atmaz; her sohbette tek iş, sonunda devir notu.",
+  "author": {
+    "name": "Founder Consulting"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "contentos",
+    "video kurgu",
+    "motion",
+    "shorts",
+    "turkce"
+  ]
+}
